@@ -237,12 +237,22 @@ export function getScripture(id: string): Scripture | undefined {
   return SCRIPTURES.find((s) => s.id === id);
 }
 
+import { loadCustom } from './customStore';
+
+function allShlokas(): Shloka[] {
+  return [...SHLOKAS, ...loadCustom()];
+}
+
 export function getShlokasByScripture(id: string): Shloka[] {
-  return SHLOKAS.filter((s) => s.scripture === id).sort((a, b) =>
-    a.chapter !== b.chapter ? a.chapter - b.chapter : a.verse - b.verse
-  );
+  return allShlokas()
+    .filter((s) => s.scripture === id)
+    .sort((a, b) => (a.chapter !== b.chapter ? a.chapter - b.chapter : a.verse - b.verse));
 }
 
 export function getShloka(id: string): Shloka | undefined {
-  return SHLOKAS.find((s) => s.id === id);
+  return allShlokas().find((s) => s.id === id);
+}
+
+export function getAllShlokas(): Shloka[] {
+  return allShlokas();
 }

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SHLOKAS } from '../data';
+import { getAllShlokas } from '../data';
 import { getOrCreate, isDue, loadCards, review, saveCards } from '../srs';
 import type { Grade, Shloka } from '../types';
 
 function buildQueue(): Shloka[] {
   const cards = loadCards();
   const now = Date.now();
-  return SHLOKAS.filter((sh) => {
+  return getAllShlokas().filter((sh) => {
     const c = cards[sh.id];
     return c ? isDue(c, now) : false; // only previously-studied shlokas
   });

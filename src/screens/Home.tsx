@@ -32,6 +32,10 @@ export default function Home() {
           );
         })}
       </div>
+
+      <Link to="/add" className="primary-btn add-btn-home">
+        + Add a shloka
+      </Link>
     </div>
   );
 }

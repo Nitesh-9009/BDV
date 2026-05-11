@@ -4,6 +4,7 @@ import ScriptureList from './screens/ScriptureList';
 import ShlokaView from './screens/ShlokaView';
 import Memorise from './screens/Memorise';
 import Revise from './screens/Revise';
+import AddShloka from './screens/AddShloka';
 import About from './screens/About';
 
 export default function App() {
@@ -22,15 +23,17 @@ export default function App() {
           <Route path="/v/:shlokaId" element={<ShlokaView />} />
           <Route path="/memorise/:shlokaId" element={<Memorise />} />
           <Route path="/revise" element={<Revise />} />
+          <Route path="/add" element={<AddShloka />} />
           <Route path="/about" element={<About />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 
       <nav className="tabbar">
-        <NavLink to="/" end>📚<span>Library</span></NavLink>
-        <NavLink to="/revise">🪷<span>Revise</span></NavLink>
-        <NavLink to="/about">ℹ️<span>About</span></NavLink>
+        <NavLink to="/" end><span className="tab-ico">📚</span><span>Library</span></NavLink>
+        <NavLink to="/revise"><span className="tab-ico">🪷</span><span>Revise</span></NavLink>
+        <NavLink to="/add"><span className="tab-ico">＋</span><span>Add</span></NavLink>
+        <NavLink to="/about"><span className="tab-ico">ℹ️</span><span>About</span></NavLink>
       </nav>
     </div>
   );
