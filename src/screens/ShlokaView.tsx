@@ -1,28 +1,43 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getShloka } from '../data';
 import { useState } from 'react';
 import AudioPlayer from '../components/AudioPlayer';
+import { formatTranslitFourLines } from '../format';
+import { loadCards, newCard, progressFor, saveCards } from '../srs';
 
 export default function ShlokaView() {
   const { shlokaId = '' } = useParams();
   const sh = getShloka(shlokaId);
+  const nav = useNavigate();
   const [showTrans, setShowTrans] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
 
   if (!sh) return <p className="screen">Not found.</p>;
 
+  const cards = loadCards();
+  const card = cards[sh.id];
+  const progress = progressFor(card);
+  const translit4 = formatTranslitFourLines(sh.transliteration);
+
+  function startRevision() {
+    if (!sh) return;
+    const cs = loadCards();
+    if (!cs[sh.id]) cs[sh.id] = newCard(sh.id);
+    saveCards(cs);
+    nav(`/memorise/${sh.id}`);
+  }
+
   return (
     <div className="screen">
       <Link to={`/s/${sh.scripture}`} className="back">← Back</Link>
       <h1 className="screen-title">{sh.ref}</h1>
+      {sh.addedBy && <p className="screen-sub">added by {sh.addedBy}</p>}
 
       <section className="verse-block sanskrit">
-        {sh.sanskrit.split('\n').map((line, i) => (
-          <div key={i}>{line}</div>
-        ))}
+        {sh.sanskrit.split('\n').map((line, i) => <div key={i}>{line}</div>)}
       </section>
 
-      <AudioPlayer shlokaId={sh.id} />
+      <AudioPlayer shlokaId={sh.id} sanskrit={sh.sanskrit} transliteration={sh.transliteration} />
 
       <div className="toggle-row">
         <button onClick={() => setShowTrans((v) => !v)}>
@@ -35,9 +50,7 @@ export default function ShlokaView() {
 
       {showTrans && (
         <section className="verse-block translit">
-          {sh.transliteration.split('\n').map((line, i) => (
-            <div key={i}>{line}</div>
-          ))}
+          {translit4.split('\n').map((line, i) => <div key={i}>{line}</div>)}
         </section>
       )}
 
@@ -45,9 +58,17 @@ export default function ShlokaView() {
         <section className="verse-block translation">{sh.translation}</section>
       )}
 
-      <Link to={`/memorise/${sh.id}`} className="primary-btn">
-        Memorise this shloka →
-      </Link>
+      {card && (
+        <p className="hint" style={{ textAlign: 'center', marginTop: '0.6em' }}>
+          {card.memorised
+            ? '✓ Memorised'
+            : `Memorisation: ${Math.round(progress * 3)}/3 days`}
+        </p>
+      )}
+
+      <button className="primary-btn" onClick={startRevision}>
+        {card ? 'Practice this shloka →' : 'Add to revision →'}
+      </button>
     </div>
   );
 }

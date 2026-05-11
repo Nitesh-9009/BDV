@@ -17,21 +17,32 @@ export default function ScriptureList() {
       <h1 className="screen-title">{scripture.name}</h1>
       <p className="screen-sub">{scripture.description}</p>
 
-      <ul className="shloka-list">
-        {shlokas.map((sh) => {
-          const card = cards[sh.id];
-          const learned = card && card.reps > 0;
-          return (
-            <li key={sh.id}>
-              <Link to={`/v/${sh.id}`} className="shloka-row">
-                <span className="ref">{sh.ref}</span>
-                <span className="preview">{sh.transliteration.split('\n')[0]}</span>
-                {learned && <span className="badge">✓</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {shlokas.length === 0 ? (
+        <p className="empty-state">No shlokas yet.</p>
+      ) : (
+        <ul className="shloka-list">
+          {shlokas.map((sh) => {
+            const card = cards[sh.id];
+            const memo = card?.memorised;
+            const learning = card && !memo;
+            const days = card ? Math.min(card.successDays.length, 3) : 0;
+            return (
+              <li key={sh.id}>
+                <Link to={`/v/${sh.id}`} className="shloka-row">
+                  <span className="ref">{sh.ref}</span>
+                  <span className="preview">{sh.transliteration.split('\n')[0]}</span>
+                  {learning && (
+                    <span className="row-progress" title={`${days}/3 days`}>
+                      <span style={{ width: `${(days / 3) * 100}%` }} />
+                    </span>
+                  )}
+                  {memo && <span className="badge memo">✓</span>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

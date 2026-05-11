@@ -3,43 +3,52 @@ import ProgressIO from '../components/ProgressIO';
 export default function About() {
   return (
     <div className="screen">
-      <h1 className="screen-title">About</h1>
-      <p>
-        <strong>Shloka</strong> is an offline-friendly app to help you memorise
-        and revise shlokas from the <em>Bhagavad Gītā</em>,{' '}
-        <em>Śrīmad Bhāgavatam</em>, and <em>Caitanya Caritāmṛta</em>.
-      </p>
-      <h2>How it works</h2>
-      <ul>
-        <li>Pick a verse from the library and tap <em>Memorise</em>.</li>
-        <li>Read it, then practise recall line-by-line.</li>
-        <li>Grade yourself: <em>Again / Hard / Good / Easy</em>.</li>
-        <li>The app uses spaced repetition (SM-2 lite) to schedule revisions.</li>
-        <li>Open the <em>Revise</em> tab daily to review what's due.</li>
-      </ul>
+      <h1 className="screen-title">More</h1>
 
-      <h2>Adding more shlokas</h2>
+      <div className="section-eyebrow">How memorisation works</div>
       <p>
-        The seed dataset is small. To add more, edit{' '}
-        <code>src/data.ts</code> and add entries to the <code>SHLOKAS</code>{' '}
-        array. You can reference verses on{' '}
-        <a href="https://vedabase.io/en/library/" target="_blank" rel="noreferrer">
-          vedabase.io
-        </a>
-        , but please type your own translation or use a public-domain source —
-        do not paste BBT-copyrighted text into the app.
+        Each verse is "learned" once you've reviewed it with grade
+        <em> Good </em>or<em> Easy </em>on <strong>3 different days</strong>.
+        It then moves to the <em>Memorised</em> list and stops appearing in
+        daily revision.
       </p>
 
-      <h2>Install on your phone</h2>
+      <div className="section-eyebrow">Audio recitation</div>
       <p>
-        On Android (Chrome) or iOS (Safari), use the browser menu →{' '}
-        <em>Add to Home screen</em>. The app will then run full-screen and work
-        offline.
+        Tap <em>▶ Play</em> on any verse. The app uses your phone's built-in
+        Hindi voice (no internet needed). For higher-quality recitation, drop
+        your own MP3 files into <code>public/audio/</code> named after the
+        shloka id (e.g. <code>bg.2.13.mp3</code>) and they'll be used
+        automatically.
       </p>
 
-      <h2>Backup & restore</h2>
-      <p className="hint">All progress is stored locally on your device. Export it to back up or move to another phone.</p>
+      <div className="section-eyebrow">Group sync setup (Firebase)</div>
+      <p>
+        To make a Group's shlokas sync across phones in real time, add a
+        free Firebase project (one-time, ~5 minutes):
+      </p>
+      <ol style={{ paddingLeft: '1.2em', color: 'var(--ink-2)' }}>
+        <li>Go to <a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">console.firebase.google.com</a> → Add project (any name).</li>
+        <li>In the project, choose <em>Build → Firestore Database → Create database</em> in test mode.</li>
+        <li>Project Settings (gear) → Your apps → Add app → <strong>Web</strong>. Copy the <code>firebaseConfig</code> JSON.</li>
+        <li>In this project create a <code>.env</code> file containing one line:<br/>
+          <code>VITE_FIREBASE_CONFIG=&#123;…paste config as JSON…&#125;</code></li>
+        <li>Rebuild (<code>npm run build</code>) — Groups now sync live.</li>
+      </ol>
+      <p className="hint">Without Firebase, Groups still work but each phone keeps its own list.</p>
+
+      <div className="section-eyebrow">Backup & restore</div>
+      <p className="hint">Progress is stored locally on your device. Export to back up or move to another phone.</p>
       <ProgressIO />
+
+      <div className="section-eyebrow">Adding more shlokas</div>
+      <p>
+        Use the <strong>+ Add</strong> button (in Library) or <strong>Add</strong> from a Group page.
+        For Bhagavad Gītā, the app can fetch the verse from the public-domain
+        <a href="https://vedicscriptures.github.io/" target="_blank" rel="noreferrer"> vedicscriptures.github.io </a>
+        API; for Bhāgavatam and Caitanya Caritāmṛta, type the text manually.
+        Please don't paste copyrighted translations from vedabase.io.
+      </p>
     </div>
   );
 }

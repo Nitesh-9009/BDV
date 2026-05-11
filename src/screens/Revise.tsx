@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getAllShlokas } from '../data';
-import { getOrCreate, isDue, loadCards, review, saveCards } from '../srs';
+import { getOrCreate, isDue, loadCards, review, saveCards, progressFor } from '../srs';
+import { formatTranslitFourLines } from '../format';
 import type { Grade, Shloka } from '../types';
+import AudioPlayer from '../components/AudioPlayer';
 
 function buildQueue(): Shloka[] {
   const cards = loadCards();
   const now = Date.now();
   return getAllShlokas().filter((sh) => {
     const c = cards[sh.id];
-    return c ? isDue(c, now) : false; // only previously-studied shlokas
+    return c && !c.memorised && isDue(c, now);
   });
 }
 
@@ -22,9 +24,8 @@ export default function Revise() {
     return (
       <div className="screen">
         <h1 className="screen-title">Revise</h1>
-        <p className="hint">
-          Nothing due right now. Open a shloka from the library and tap{' '}
-          <em>Memorise</em> to add it to your revision queue.
+        <p className="empty-state">
+          Nothing due right now. Open a shloka and tap <em>Add to revision</em> to start.
         </p>
         <Link to="/" className="primary-btn">Go to library →</Link>
       </div>
@@ -32,22 +33,26 @@ export default function Revise() {
   }
 
   const sh = queue[0];
+  const cards = loadCards();
+  const card = getOrCreate(cards, sh.id);
+  const prog = progressFor(card);
+  const translit4 = formatTranslitFourLines(sh.transliteration);
 
   function grade(g: Grade) {
-    const cards = loadCards();
-    cards[sh.id] = review(getOrCreate(cards, sh.id), g);
-    saveCards(cards);
+    const cs = loadCards();
+    const updated = review(getOrCreate(cs, sh.id), g);
+    cs[sh.id] = updated;
+    saveCards(cs);
     setReveal(false);
     setQueue((q) => q.slice(1));
   }
 
   return (
     <div className="screen">
-      <h1 className="screen-title">Revise · {queue.length} left</h1>
-      <div className="screen-sub">{sh.ref}</div>
+      <h1 className="screen-title">Revise · <span className="accent">{queue.length}</span></h1>
+      <p className="screen-sub">{sh.ref} · {Math.round(prog * 3)}/3 days to memorised</p>
 
       <section className="verse-block translation">{sh.translation}</section>
-      <p className="hint">Try to recall the Sanskrit, then reveal.</p>
 
       {!reveal ? (
         <button className="primary-btn" onClick={() => setReveal(true)}>Reveal verse</button>
@@ -56,8 +61,9 @@ export default function Revise() {
           <section className="verse-block sanskrit">
             {sh.sanskrit.split('\n').map((l, i) => <div key={i}>{l}</div>)}
           </section>
+          <AudioPlayer shlokaId={sh.id} sanskrit={sh.sanskrit} transliteration={sh.transliteration} />
           <section className="verse-block translit">
-            {sh.transliteration.split('\n').map((l, i) => <div key={i}>{l}</div>)}
+            {translit4.split('\n').map((l, i) => <div key={i}>{l}</div>)}
           </section>
           <div className="grade-row">
             <button className="grade again" onClick={() => grade(0)}>Again</button>

@@ -1,0 +1,94 @@
+import type { GroupId, Shloka } from './types';
+
+export const GROUPS: { id: GroupId; name: string; emoji: string; color: string }[] = [
+  { id: 'yudhisthira', name: 'Yudhiṣṭhira', emoji: '☸',  color: '#fbbf24' },
+  { id: 'bhima',       name: 'Bhīma',        emoji: '⚔',  color: '#f97316' },
+  { id: 'arjuna',      name: 'Arjuna',       emoji: '🏹', color: '#a78bfa' },
+  { id: 'nakula',      name: 'Nakula',       emoji: '🐎', color: '#22d3ee' }
+];
+
+const LOCAL_KEY = (g: GroupId) => `shloka-app:group:${g}:v1`;
+const MEMBER_KEY = 'shloka-app:groupMember:v1';
+
+export function getMyGroup(): GroupId | null {
+  return (localStorage.getItem(MEMBER_KEY) as GroupId | null) ?? null;
+}
+export function setMyGroup(g: GroupId | null) {
+  if (g) localStorage.setItem(MEMBER_KEY, g);
+  else localStorage.removeItem(MEMBER_KEY);
+}
+
+const NICK_KEY = 'shloka-app:nickname:v1';
+export function getNickname(): string {
+  return localStorage.getItem(NICK_KEY) ?? '';
+}
+export function setNickname(n: string) {
+  localStorage.setItem(NICK_KEY, n);
+}
+
+/** Local cache of group shlokas (also the only storage if Firebase is not configured) */
+export function loadLocalGroup(g: GroupId): Shloka[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY(g));
+    return raw ? (JSON.parse(raw) as Shloka[]) : [];
+  } catch { return []; }
+}
+export function saveLocalGroup(g: GroupId, list: Shloka[]) {
+  localStorage.setItem(LOCAL_KEY(g), JSON.stringify(list));
+}
+
+export function loadAllLocalGroups(): Shloka[] {
+  return GROUPS.flatMap((g) => loadLocalGroup(g.id));
+}
+
+// ---------- Firebase (lazy) ----------
+
+interface FirestoreLike {
+  isReady: boolean;
+  subscribe: (g: GroupId, cb: (list: Shloka[]) => void) => () => void;
+  add: (g: GroupId, sh: Shloka) => Promise<void>;
+  remove: (g: GroupId, id: string) => Promise<void>;
+}
+
+let _fb: FirestoreLike | null = null;
+
+export async function getFirebase(): Promise<FirestoreLike | null> {
+  if (_fb) return _fb;
+
+  const cfgRaw = import.meta.env.VITE_FIREBASE_CONFIG as string | undefined;
+  if (!cfgRaw) return null;
+
+  let cfg: Record<string, string>;
+  try {
+    cfg = JSON.parse(cfgRaw);
+  } catch {
+    console.warn('VITE_FIREBASE_CONFIG is not valid JSON.');
+    return null;
+  }
+
+  const { initializeApp } = await import('firebase/app');
+  const fs = await import('firebase/firestore');
+  const app = initializeApp(cfg);
+  const db = fs.getFirestore(app);
+
+  _fb = {
+    isReady: true,
+    subscribe(g, cb) {
+      const col = fs.collection(db, 'groups', g, 'shlokas');
+      const q = fs.query(col, fs.orderBy('chapter'), fs.orderBy('verse'));
+      const unsub = fs.onSnapshot(q, (snap) => {
+        const list = snap.docs.map((d) => d.data() as Shloka);
+        saveLocalGroup(g, list); // mirror locally for offline
+        cb(list);
+      });
+      return unsub;
+    },
+    async add(g, sh) {
+      await fs.setDoc(fs.doc(db, 'groups', g, 'shlokas', sh.id), sh);
+    },
+    async remove(g, id) {
+      await fs.deleteDoc(fs.doc(db, 'groups', g, 'shlokas', id));
+    }
+  };
+  return _fb;
+}

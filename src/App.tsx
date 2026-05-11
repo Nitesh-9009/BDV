@@ -6,19 +6,28 @@ import Memorise from './screens/Memorise';
 import Revise from './screens/Revise';
 import AddShloka from './screens/AddShloka';
 import About from './screens/About';
+import Search from './screens/Search';
+import Memorised from './screens/Memorised';
+import GroupsHome from './screens/GroupsHome';
+import GroupView from './screens/GroupView';
 
 export default function App() {
   return (
     <div className="app">
       <header className="app-header">
         <NavLink to="/" className="brand">
-          <span className="om">ॐ</span> Shloka
+          <span className="om">ॐ</span>
+          <span><span className="brand-accent">Shloka</span></span>
         </NavLink>
       </header>
 
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/memorised" element={<Memorised />} />
+          <Route path="/groups" element={<GroupsHome />} />
+          <Route path="/groups/:groupId" element={<GroupView />} />
           <Route path="/s/:scriptureId" element={<ScriptureList />} />
           <Route path="/v/:shlokaId" element={<ShlokaView />} />
           <Route path="/memorise/:shlokaId" element={<Memorise />} />
@@ -30,10 +39,11 @@ export default function App() {
       </main>
 
       <nav className="tabbar">
-        <NavLink to="/" end><span className="tab-ico">📚</span><span>Library</span></NavLink>
-        <NavLink to="/revise"><span className="tab-ico">🪷</span><span>Revise</span></NavLink>
-        <NavLink to="/add"><span className="tab-ico">＋</span><span>Add</span></NavLink>
-        <NavLink to="/about"><span className="tab-ico">ℹ️</span><span>About</span></NavLink>
+        <NavLink to="/" end>      <span className="tab-ico">📚</span><span>Library</span></NavLink>
+        <NavLink to="/search">    <span className="tab-ico">🔍</span><span>Search</span></NavLink>
+        <NavLink to="/revise">    <span className="tab-ico">🪷</span><span>Revise</span></NavLink>
+        <NavLink to="/groups">    <span className="tab-ico">⚔</span><span>Groups</span></NavLink>
+        <NavLink to="/about">     <span className="tab-ico">⚙</span><span>More</span></NavLink>
       </nav>
     </div>
   );

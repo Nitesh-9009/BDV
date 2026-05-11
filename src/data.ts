@@ -238,9 +238,10 @@ export function getScripture(id: string): Scripture | undefined {
 }
 
 import { loadCustom } from './customStore';
+import { loadAllLocalGroups } from './groups';
 
 function allShlokas(): Shloka[] {
-  return [...SHLOKAS, ...loadCustom()];
+  return [...SHLOKAS, ...loadCustom(), ...loadAllLocalGroups()];
 }
 
 export function getShlokasByScripture(id: string): Shloka[] {
@@ -255,4 +256,15 @@ export function getShloka(id: string): Shloka | undefined {
 
 export function getAllShlokas(): Shloka[] {
   return allShlokas();
+}
+
+export function searchShlokas(q: string): Shloka[] {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return [];
+  return allShlokas().filter((s) =>
+    s.ref.toLowerCase().includes(needle) ||
+    s.sanskrit.toLowerCase().includes(needle) ||
+    s.transliteration.toLowerCase().includes(needle) ||
+    s.translation.toLowerCase().includes(needle)
+  ).slice(0, 100);
 }

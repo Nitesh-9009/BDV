@@ -2,6 +2,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getShloka } from '../data';
 import { useState } from 'react';
 import { getOrCreate, loadCards, review, saveCards } from '../srs';
+import { formatTranslitFourLines } from '../format';
+import AudioPlayer from '../components/AudioPlayer';
 import type { Grade } from '../types';
 
 type Stage = 'study' | 'recall-translit' | 'recall-sanskrit' | 'grade';
@@ -16,14 +18,13 @@ export default function Memorise() {
   if (!sh) return <p className="screen">Not found.</p>;
 
   const sanskritLines = sh.sanskrit.split('\n');
-  const translitLines = sh.transliteration.split('\n');
+  const translitLines = formatTranslitFourLines(sh.transliteration).split('\n');
 
   function grade(g: Grade) {
-    const cards = loadCards();
-    const card = getOrCreate(cards, sh!.id);
-    cards[sh!.id] = review(card, g);
-    saveCards(cards);
-    nav(`/s/${sh!.scripture}`);
+    const cs = loadCards();
+    cs[sh!.id] = review(getOrCreate(cs, sh!.id), g);
+    saveCards(cs);
+    nav(`/v/${sh!.id}`);
   }
 
   return (
@@ -33,10 +34,11 @@ export default function Memorise() {
 
       {stage === 'study' && (
         <>
-          <p className="hint">Read the verse a few times. Then tap "I'm ready".</p>
+          <p className="hint">Read the verse a few times. Tap "I'm ready" when you can recall it.</p>
           <section className="verse-block sanskrit">
             {sanskritLines.map((l, i) => <div key={i}>{l}</div>)}
           </section>
+          <AudioPlayer shlokaId={sh.id} sanskrit={sh.sanskrit} transliteration={sh.transliteration} />
           <section className="verse-block translit">
             {translitLines.map((l, i) => <div key={i}>{l}</div>)}
           </section>
@@ -49,22 +51,17 @@ export default function Memorise() {
 
       {stage === 'recall-translit' && (
         <>
-          <p className="hint">Recite the verse from memory. Reveal one line at a time to check.</p>
+          <p className="hint">Recite from memory. Reveal a line at a time to check.</p>
           <section className="verse-block translit">
             {translitLines.map((l, i) =>
               i < hintLines ? <div key={i}>{l}</div> : <div key={i} className="blurred">{l}</div>
             )}
           </section>
           <div className="toggle-row">
-            <button
-              onClick={() => setHintLines((n) => Math.min(n + 1, translitLines.length))}
-              disabled={hintLines >= translitLines.length}
-            >
+            <button onClick={() => setHintLines((n) => Math.min(n + 1, translitLines.length))} disabled={hintLines >= translitLines.length}>
               Reveal next line
             </button>
-            <button onClick={() => setStage('recall-sanskrit')}>
-              Show Devanagari →
-            </button>
+            <button onClick={() => setStage('recall-sanskrit')}>Show Devanagari →</button>
           </div>
         </>
       )}
@@ -75,6 +72,7 @@ export default function Memorise() {
           <section className="verse-block sanskrit">
             {sanskritLines.map((l, i) => <div key={i}>{l}</div>)}
           </section>
+          <AudioPlayer shlokaId={sh.id} sanskrit={sh.sanskrit} transliteration={sh.transliteration} />
           <section className="verse-block translit">
             {translitLines.map((l, i) => <div key={i}>{l}</div>)}
           </section>
