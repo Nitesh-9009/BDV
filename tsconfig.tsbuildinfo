@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/data.ts","./src/main.tsx","./src/srs.ts","./src/types.ts","./src/vite-env.d.ts","./src/components/audioplayer.tsx","./src/components/progressio.tsx","./src/screens/about.tsx","./src/screens/home.tsx","./src/screens/memorise.tsx","./src/screens/revise.tsx","./src/screens/scripturelist.tsx","./src/screens/shlokaview.tsx"],"version":"5.9.3"}
