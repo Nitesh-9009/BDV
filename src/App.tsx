@@ -10,6 +10,7 @@ import Search from './screens/Search';
 import Memorised from './screens/Memorised';
 import GroupsHome from './screens/GroupsHome';
 import GroupView from './screens/GroupView';
+import { GroupsIcon, LibraryIcon, LotusMini, MoreIcon, SearchIcon } from './icons';
 
 export default function App() {
   return (
@@ -39,11 +40,11 @@ export default function App() {
       </main>
 
       <nav className="tabbar">
-        <NavLink to="/" end>      <span className="tab-ico">📚</span><span>Library</span></NavLink>
-        <NavLink to="/search">    <span className="tab-ico">🔍</span><span>Search</span></NavLink>
-        <NavLink to="/revise">    <span className="tab-ico">🪷</span><span>Revise</span></NavLink>
-        <NavLink to="/groups">    <span className="tab-ico">⚔</span><span>Groups</span></NavLink>
-        <NavLink to="/about">     <span className="tab-ico">⚙</span><span>More</span></NavLink>
+        <NavLink to="/" end>     <span className="tab-ico"><LibraryIcon size={22} /></span><span>Library</span></NavLink>
+        <NavLink to="/search">   <span className="tab-ico"><SearchIcon size={22} /></span><span>Search</span></NavLink>
+        <NavLink to="/revise">   <span className="tab-ico"><LotusMini size={22} /></span><span>Revise</span></NavLink>
+        <NavLink to="/groups">   <span className="tab-ico"><GroupsIcon size={22} /></span><span>Groups</span></NavLink>
+        <NavLink to="/about">    <span className="tab-ico"><MoreIcon size={22} /></span><span>More</span></NavLink>
       </nav>
     </div>
   );

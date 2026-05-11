@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { searchShlokas } from '../data';
+import { SearchIcon } from '../icons';
 
 export default function Search() {
   const [q, setQ] = useState('');
@@ -12,7 +13,7 @@ export default function Search() {
       <p className="screen-sub">Find a verse by reference, Sanskrit, transliteration, or English.</p>
 
       <div className="search-wrap">
-        <span className="search-ico">🔍</span>
+        <span className="search-ico"><SearchIcon size={20} /></span>
         <input
           autoFocus
           placeholder='Try "karma", "BG 2.47", "Hari", or paste a word…'

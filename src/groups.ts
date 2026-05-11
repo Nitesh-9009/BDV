@@ -1,10 +1,10 @@
 import type { GroupId, Shloka } from './types';
 
-export const GROUPS: { id: GroupId; name: string; emoji: string; color: string }[] = [
-  { id: 'yudhisthira', name: 'Yudhiṣṭhira', emoji: '☸',  color: '#fbbf24' },
-  { id: 'bhima',       name: 'Bhīma',        emoji: '⚔',  color: '#f97316' },
-  { id: 'arjuna',      name: 'Arjuna',       emoji: '🏹', color: '#a78bfa' },
-  { id: 'nakula',      name: 'Nakula',       emoji: '🐎', color: '#22d3ee' }
+export const GROUPS: { id: GroupId; name: string; emoji: string; color: string; tagline: string }[] = [
+  { id: 'yudhisthira', name: 'Yudhiṣṭhira', emoji: '☸',  color: '#fbbf24', tagline: 'Dharma & truth' },
+  { id: 'bhima',       name: 'Bhīma',        emoji: '⚔',  color: '#f97316', tagline: 'Strength & devotion' },
+  { id: 'arjuna',      name: 'Arjuna',       emoji: '🏹', color: '#a78bfa', tagline: 'Focus & surrender' },
+  { id: 'nakula',      name: 'Nakula',       emoji: '🐎', color: '#22d3ee', tagline: 'Beauty & service' }
 ];
 
 const LOCAL_KEY = (g: GroupId) => `shloka-app:group:${g}:v1`;

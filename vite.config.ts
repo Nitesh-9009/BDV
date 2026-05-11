@@ -13,8 +13,8 @@ export default defineConfig({
         short_name: 'Shloka',
         description:
           'Memorise and revise shlokas from Bhagavad Gita, Chaitanya Charitamrita, and Srimad Bhagavatam.',
-        theme_color: '#7a1f1f',
-        background_color: '#fff8ee',
+        theme_color: '#fbcfe8',
+        background_color: '#f4f1ee',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

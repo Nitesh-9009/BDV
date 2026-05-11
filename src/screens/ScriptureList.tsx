@@ -2,6 +2,13 @@ import { Link, useParams } from 'react-router-dom';
 import { getScripture, getShlokasByScripture } from '../data';
 import { loadCards } from '../srs';
 import { useMemo } from 'react';
+import { BookIcon, LotusIcon, QuillIcon } from '../icons';
+
+const THEME: Record<string, { bg: string; ink: string; Icon: any }> = {
+  bg: { bg: 'var(--pink)',   ink: 'var(--pink-ink)',   Icon: LotusIcon },
+  sb: { bg: 'var(--yellow)', ink: 'var(--yellow-ink)', Icon: BookIcon  },
+  cc: { bg: 'var(--sky)',    ink: 'var(--sky-ink)',    Icon: QuillIcon }
+};
 
 export default function ScriptureList() {
   const { scriptureId = '' } = useParams();
@@ -10,12 +17,22 @@ export default function ScriptureList() {
   const cards = useMemo(loadCards, []);
 
   if (!scripture) return <p className="screen">Not found.</p>;
+  const t = THEME[scriptureId];
+  const Ico = t?.Icon ?? LotusIcon;
 
   return (
     <div className="screen">
       <Link to="/" className="back">← Library</Link>
-      <h1 className="screen-title">{scripture.name}</h1>
-      <p className="screen-sub">{scripture.description}</p>
+
+      <div className="group-hero" style={{ ['--group-bg' as any]: t?.bg ?? 'var(--pink)' }}>
+        <div className="gh-icon" style={{ color: t?.ink ?? 'var(--pink-ink)' }}>
+          <Ico size={44} />
+        </div>
+        <div>
+          <h1>{scripture.name}</h1>
+          <div className="members">{scripture.description}</div>
+        </div>
+      </div>
 
       {shlokas.length === 0 ? (
         <p className="empty-state">No shlokas yet.</p>
