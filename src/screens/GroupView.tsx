@@ -5,7 +5,7 @@ import {
   getFirebase, getMyGroup, getNickname, loadLocalGroup, saveLocalGroup, setMyGroup
 } from '../groups';
 import type { GroupId, ScriptureId, Shloka } from '../types';
-import { fetchGitaVerse } from '../customStore';
+import { fetchGitaVerse, fetchVedabaseVerse } from '../customStore';
 import { formatTranslitFourLines } from '../format';
 import { BowIcon, CrownIcon, HorseIcon, MaceIcon, PlusIcon } from '../icons';
 
@@ -26,6 +26,7 @@ export default function GroupView() {
 
   // Form state
   const [scripture, setScripture] = useState<ScriptureId>('bg');
+  const [book, setBook] = useState('');
   const [chapter, setChapter] = useState('');
   const [verse, setVerse] = useState('');
   const [sanskrit, setSanskrit] = useState('');
@@ -54,11 +55,13 @@ export default function GroupView() {
       setMsg('Please fill chapter, verse, sanskrit and translation.');
       return;
     }
-    const id = `${scripture}-${chapter}-${verse}-${Date.now().toString(36)}`;
+    const bookSeg = book.trim();
+    const refBook = bookSeg ? `${bookSeg}.` : '';
+    const id = `${scripture}-${bookSeg ? bookSeg + '-' : ''}${chapter}-${verse}-${Date.now().toString(36)}`;
     const sh: Shloka = {
       id,
       scripture,
-      ref: `${scripture.toUpperCase()} ${chapter}.${verse}`,
+      ref: `${scripture.toUpperCase()} ${refBook}${chapter}.${verse}`,
       chapter: Number(chapter) || 0,
       verse: Number(verse) || 0,
       sanskrit,
@@ -80,22 +83,37 @@ export default function GroupView() {
     }
     setBusy(false);
     setSanskrit(''); setTranslit(''); setTranslation('');
-    setChapter(''); setVerse('');
+    setChapter(''); setVerse(''); setBook('');
     setMsg('Added!');
     setAddOpen(false);
     setTimeout(() => setMsg(null), 1500);
   };
 
   const handleFetch = async () => {
-    if (scripture !== 'bg') { setMsg('Web fetch is only for Bhagavad Gītā right now.'); return; }
-    if (!chapter.trim() || !verse.trim()) { setMsg('Enter chapter and verse first.'); return; }
-    setBusy(true); setMsg('Fetching...');
+    if (!chapter.trim() || !verse.trim()) {
+      setMsg('Enter chapter and verse first.');
+      return;
+    }
+    setBusy(true);
+    setMsg('Fetching…');
     try {
-      const v = await fetchGitaVerse(Number(chapter), Number(verse));
+      let v: Partial<Shloka> | null = null;
+      if (scripture === 'bg') {
+        v = await fetchGitaVerse(Number(chapter), Number(verse));
+      } else if (scripture === 'sb' || scripture === 'cc') {
+        if (!book.trim()) {
+          setMsg(scripture === 'sb'
+            ? 'Enter the Canto (e.g. 1–12) first.'
+            : 'Enter the Līlā (adi, madhya, or antya) first.');
+          setBusy(false);
+          return;
+        }
+        v = await fetchVedabaseVerse(scripture, book.trim(), Number(chapter), Number(verse));
+      }
       if (!v) throw new Error('No data returned');
-      setSanskrit(v.sanskrit ?? '');
-      setTranslit(v.transliteration ?? '');
-      setTranslation(v.translation ?? '');
+      if (v.sanskrit) setSanskrit(v.sanskrit);
+      if (v.transliteration) setTranslit(v.transliteration);
+      if (v.translation) setTranslation(v.translation);
       setMsg('Fetched! Review then tap "Add to group".');
     } catch (e: any) {
       setMsg('Could not fetch: ' + (e?.message || 'unknown error'));
@@ -181,14 +199,24 @@ export default function GroupView() {
               </button>
             ))}
           </div>
+          {scripture === 'sb' && (
+            <label className="field">
+              <span>Canto</span>
+              <input value={book} onChange={(e) => setBook(e.target.value)} placeholder="e.g. 1" />
+            </label>
+          )}
+          {scripture === 'cc' && (
+            <label className="field">
+              <span>Līlā</span>
+              <input value={book} onChange={(e) => setBook(e.target.value)} placeholder="adi, madhya, or antya" />
+            </label>
+          )}
           <div className="field-row">
             <label className="field"><span>Chapter</span><input value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. 2" /></label>
             <label className="field"><span>Verse</span><input value={verse} onChange={(e) => setVerse(e.target.value)} placeholder="e.g. 47" /></label>
           </div>
 
-          {scripture === 'bg' && (
-            <button className="ghost-btn" disabled={busy} onClick={handleFetch}>🌐 Fetch from web</button>
-          )}
+          <button className="ghost-btn" disabled={busy} onClick={handleFetch}>🌐 Fetch from web</button>
 
           <label className="field"><span>Sanskrit</span><textarea rows={3} value={sanskrit} onChange={(e) => setSanskrit(e.target.value)} /></label>
           <label className="field"><span>Transliteration</span><textarea rows={3} value={translit} onChange={(e) => setTranslit(e.target.value)} /></label>

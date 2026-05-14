@@ -1268,17 +1268,17 @@ input:focus, select:focus, textarea:focus {
 .gs-start {
   font-family: var(--font-skt);
   font-size: 1.1rem; line-height: 1.7;
-  color: var(--ink);
+  color: #050505;
   background: linear-gradient(180deg, #FFFDF8, #FBF2DF);
   border: 1px solid var(--gold-soft);
   border-radius: var(--r-md);
   padding: 0.55em 0.85em;
-  font-weight: 600;
+  font-weight: 700;
 }
 .dark .gs-start, body.dark .gs-start {
   background: linear-gradient(180deg, #221A12, #2A2014);
   border-color: rgba(233, 196, 106, 0.30);
-  color: #FFF1D0;
+  color: #FFFFFF;
 }
 .gs-desc {
   margin: 0;
