@@ -614,18 +614,20 @@ input:focus, select:focus, textarea:focus {
   bottom: calc(0.85rem + var(--safe-bottom));
   left: 50%; transform: translateX(-50%);
   width: min(calc(100% - 1.6rem), 480px);
-  background: rgba(255, 252, 246, 0.85);
-  border: 1px solid var(--line-strong);
+  background: #FFFFFF;
+  border: 1px solid rgba(34, 26, 18, 0.22);
   border-radius: var(--r-pill);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   padding: 0.4rem 0.45rem;
   z-index: 30;
-  box-shadow: var(--shadow-3);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 12px 30px rgba(34, 26, 18, 0.18), 0 2px 6px rgba(34, 26, 18, 0.08);
 }
-.dark .tabbar, body.dark .tabbar { background: rgba(34, 26, 18, 0.85); }
+.dark .tabbar, body.dark .tabbar {
+  background: #1A140E;
+  border-color: rgba(255, 230, 190, 0.25);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
 .tabbar a {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 0.45rem 0;
