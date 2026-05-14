@@ -629,19 +629,25 @@ input:focus, select:focus, textarea:focus {
 .tabbar a {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 0.45rem 0;
-  color: var(--ink-2);
-  font-size: 0.66rem; font-weight: 700;
-  gap: 2px; letter-spacing: 0.04em;
+  color: var(--ink);
+  font-size: 0.72rem; font-weight: 800;
+  gap: 2px; letter-spacing: 0.03em;
   border-radius: var(--r-pill);
   transition: color .15s;
+  opacity: 1;
 }
 .tab-ico {
   display: grid; place-items: center;
   width: 36px; height: 36px;
   border-radius: 50%;
+  color: var(--ink);
   transition: background .2s, color .2s, transform .2s;
 }
+.tab-ico svg { stroke-width: 2; }
+.dark .tabbar a, body.dark .tabbar a { color: #FAF1DC; }
+.dark .tab-ico, body.dark .tab-ico { color: #FAF1DC; }
 .tabbar a.active { color: var(--accent-ink); }
+.tabbar a.active .tab-ico { color: #fff; }
 .tabbar a.active .tab-ico {
   background: var(--accent-grad);
   color: #fff;
