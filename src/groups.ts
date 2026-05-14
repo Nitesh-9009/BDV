@@ -105,43 +105,57 @@ interface FirestoreLike {
 
 let _fb: FirestoreLike | null = null;
 
+// Public Firebase web config — safe to commit. Security comes from Firestore rules.
+const DEFAULT_FIREBASE_CONFIG: Record<string, string> = {
+  apiKey: "AIzaSyDquIjhbPgGeuOe5urtPABTAXYgXmZE7kM",
+  authDomain: "shloka-bdv.firebaseapp.com",
+  projectId: "shloka-bdv",
+  storageBucket: "shloka-bdv.firebasestorage.app",
+  messagingSenderId: "133144906445",
+  appId: "1:133144906445:web:222dc3961d6b4c08d63784",
+  measurementId: "G-NX2NGF1JCD"
+};
+
 export async function getFirebase(): Promise<FirestoreLike | null> {
   if (_fb) return _fb;
 
   const cfgRaw = import.meta.env.VITE_FIREBASE_CONFIG as string | undefined;
-  if (!cfgRaw) return null;
-
-  let cfg: Record<string, string>;
-  try {
-    cfg = JSON.parse(cfgRaw);
-  } catch {
-    console.warn('VITE_FIREBASE_CONFIG is not valid JSON.');
-    return null;
+  let cfg: Record<string, string> = DEFAULT_FIREBASE_CONFIG;
+  if (cfgRaw) {
+    try { cfg = JSON.parse(cfgRaw); }
+    catch { console.warn('VITE_FIREBASE_CONFIG is not valid JSON; using default.'); }
   }
 
-  const { initializeApp } = await import('firebase/app');
-  const fs = await import('firebase/firestore');
-  const app = initializeApp(cfg);
-  const db = fs.getFirestore(app);
+  try {
+    const { initializeApp } = await import('firebase/app');
+    const fs = await import('firebase/firestore');
+    const app = initializeApp(cfg);
+    const db = fs.getFirestore(app);
 
-  _fb = {
-    isReady: true,
-    subscribe(g, cb) {
-      const col = fs.collection(db, 'groups', g, 'shlokas');
-      const q = fs.query(col, fs.orderBy('chapter'), fs.orderBy('verse'));
-      const unsub = fs.onSnapshot(q, (snap) => {
-        const list = snap.docs.map((d) => d.data() as Shloka);
-        saveLocalGroup(g, list); // mirror locally for offline
-        cb(list);
-      });
-      return unsub;
-    },
-    async add(g, sh) {
-      await fs.setDoc(fs.doc(db, 'groups', g, 'shlokas', sh.id), sh);
-    },
-    async remove(g, id) {
-      await fs.deleteDoc(fs.doc(db, 'groups', g, 'shlokas', id));
-    }
-  };
-  return _fb;
+    _fb = {
+      isReady: true,
+      subscribe(g, cb) {
+        const col = fs.collection(db, 'groups', g, 'shlokas');
+        const q = fs.query(col, fs.orderBy('chapter'), fs.orderBy('verse'));
+        const unsub = fs.onSnapshot(q, (snap) => {
+          const list = snap.docs.map((d) => d.data() as Shloka);
+          saveLocalGroup(g, list); // mirror locally for offline
+          cb(list);
+        }, (err) => {
+          console.warn('Firestore subscribe error:', err);
+        });
+        return unsub;
+      },
+      async add(g, sh) {
+        await fs.setDoc(fs.doc(db, 'groups', g, 'shlokas', sh.id), sh);
+      },
+      async remove(g, id) {
+        await fs.deleteDoc(fs.doc(db, 'groups', g, 'shlokas', id));
+      }
+    };
+    return _fb;
+  } catch (err) {
+    console.warn('Firebase init failed; falling back to local-only:', err);
+    return null;
+  }
 }
