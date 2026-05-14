@@ -295,9 +295,11 @@ input:focus, select:focus, textarea:focus {
   margin-top: 0.5em;
   font-family: var(--font-skt);
   font-size: 1.4rem; line-height: 1.85;
-  color: #1A0F00; text-align: center;
-  font-weight: 600;
+  color: #0A0500; text-align: center;
+  font-weight: 700;
 }
+.hero-sanskrit > * { color: inherit; }
+.dark .hero-sanskrit, body.dark .hero-sanskrit { color: #FFF1D0; }
 .hero-translation {
   margin-top: 0.85em;
   font-family: var(--font-display);
@@ -482,13 +484,14 @@ input:focus, select:focus, textarea:focus {
   background: linear-gradient(180deg, #FFFDF8 0%, #FBF2DF 100%);
   border-color: var(--gold-soft);
   letter-spacing: 0.01em;
-  color: #1A0F00;
-  font-weight: 600;
+  color: #0A0500;
+  font-weight: 700;
 }
+.verse-block.sanskrit > *, .verse-block.sanskrit div { color: inherit; }
 .dark .verse-block.sanskrit, body.dark .verse-block.sanskrit {
   background: linear-gradient(180deg, #221A12 0%, #2A2014 100%);
-  border-color: rgba(233, 196, 106, 0.25);
-  color: #E8C77A;
+  border-color: rgba(233, 196, 106, 0.35);
+  color: #FFF1D0;
 }
 .verse-block.sanskrit::before,
 .verse-block.sanskrit::after {
