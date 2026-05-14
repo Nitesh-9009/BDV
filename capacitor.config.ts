@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'app.shloka.memorise',
   appName: 'Shloka',
   webDir: 'dist',
-  backgroundColor: '#fff8ee',
+  backgroundColor: '#FBF7F0',
   android: {
     allowMixedContent: false
   },

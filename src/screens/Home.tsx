@@ -2,12 +2,18 @@ import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { SCRIPTURES, getAllShlokas, getShlokasByScripture } from '../data';
 import { dueCount, loadCards, memorisedIds } from '../srs';
-import { GROUPS, getMyGroup, getNickname } from '../groups';
+import { getNickname } from '../groups';
 import type { Shloka } from '../types';
 import {
-  ArrowRightIcon, BookIcon, BowIcon, CrownIcon, HorseIcon, LotusIcon,
-  MaceIcon, PlusIcon, QuillIcon, SparkleIcon
+  BookIcon, BookLine, ChevronRight, FlameLine, HeartLine,
+  LotusIcon, PlusIcon, QuillIcon, SearchLine, SparkleIcon
 } from '../icons';
+
+const SCRIPTURE_THEME: Record<string, { tint: string; Icon: any }> = {
+  bg: { tint: 'tint-saffron', Icon: LotusIcon },
+  sb: { tint: 'tint-gold',    Icon: BookIcon },
+  cc: { tint: 'tint-rose',    Icon: QuillIcon }
+};
 
 function pickFeatured(): Shloka {
   const all = getAllShlokas();
@@ -19,24 +25,11 @@ function pickFeatured(): Shloka {
 
 function greeting(): string {
   const h = new Date().getHours();
-  if (h < 5) return 'Hari Bol,';
-  if (h < 12) return 'Good Morning,';
-  if (h < 17) return 'Good Afternoon,';
-  return 'Good Evening,';
+  if (h < 5)  return 'Hari Bol';
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
 }
-
-const SCRIPTURE_THEME: Record<string, { bg: string; ink: string; Icon: any }> = {
-  bg: { bg: 'var(--pink)',   ink: 'var(--pink-ink)',   Icon: LotusIcon },
-  sb: { bg: 'var(--yellow)', ink: 'var(--yellow-ink)', Icon: BookIcon  },
-  cc: { bg: 'var(--sky)',    ink: 'var(--sky-ink)',    Icon: QuillIcon }
-};
-
-const GROUP_THEME: Record<string, { bg: string; ink: string; Icon: any }> = {
-  yudhisthira: { bg: 'var(--yellow)', ink: 'var(--yellow-ink)', Icon: CrownIcon },
-  bhima:       { bg: 'var(--peach)',  ink: 'var(--peach-ink)',  Icon: MaceIcon  },
-  arjuna:      { bg: 'var(--lilac)',  ink: 'var(--lilac-ink)',  Icon: BowIcon   },
-  nakula:      { bg: 'var(--teal)',   ink: 'var(--teal-ink)',   Icon: HorseIcon }
-};
 
 export default function Home() {
   const [, force] = useState(0);
@@ -48,114 +41,107 @@ export default function Home() {
 
   const cards = useMemo(loadCards, []);
   const allIds = useMemo(() => getAllShlokas().map((s) => s.id), []);
-  const totalDue = useMemo(() => dueCount(cards, allIds), [cards, allIds]);
+  const totalDue = dueCount(cards, allIds);
   const memCount = memorisedIds(cards).length;
   const featured = useMemo(pickFeatured, []);
-  const nick = getNickname();
-  const myGroup = getMyGroup();
+  const nick = getNickname() || 'friend';
+
+  const shortTranslation = (featured.translation.split('.')[0] || featured.translation).trim();
 
   return (
     <div className="screen">
       <div className="greeting">
-        <h1>
-          {greeting()}<br />
-          {nick || 'Friend'} <span className="wave">🌸</span>
-        </h1>
-        <Link to="/revise" className="notif" aria-label="Notifications" />
+        <div>
+          <div className="hello">{greeting()},</div>
+          <h1><span className="name">{nick}</span></h1>
+        </div>
       </div>
 
-      <p className="screen-sub" style={{ marginTop: '-0.4em' }}>Select what you want to learn today.</p>
+      <p className="screen-sub" style={{ marginTop: '-0.4em', marginBottom: '1.2em' }}>
+        A quiet moment with the verses today.
+      </p>
 
-      {/* Pair tiles like the reference */}
-      <div className="pair-tiles">
-        <Link to="/revise" className="pair-tile pt-pink">
-          <div className="pt-icon" style={{ color: 'var(--pink-ink)' }}>
-            <LotusIcon size={36} />
-          </div>
-          <div className="pt-title">Revise<br/>{totalDue > 0 ? `${totalDue} due today` : 'all caught up'}</div>
-          <span className="pt-arrow"><ArrowRightIcon size={14} /></span>
+      {/* Hero — Daily Shloka */}
+      <article className="hero-card">
+        <span className="hero-eyebrow"><SparkleIcon size={14} /> Verse of the day</span>
+        <div className="hero-ref">{featured.ref}</div>
+        <div className="hero-sanskrit">
+          {featured.sanskrit.split('\n').slice(0, 2).map((l, i) => <div key={i}>{l}</div>)}
+        </div>
+        <div className="hero-translation">"{shortTranslation}."</div>
+        <div className="hero-cta">
+          <Link to={`/v/${featured.id}`} className="primary-btn">
+            Open verse →
+          </Link>
+        </div>
+      </article>
+
+      {/* Quick action tiles */}
+      <div className="action-row">
+        <Link to="/revise" className="action-tile">
+          <span className="at-ico"><FlameLine size={20} /></span>
+          <span>Revise{totalDue > 0 ? ` · ${totalDue}` : ''}</span>
         </Link>
-
-        <Link to="/memorised" className="pair-tile dark">
-          <div className="pt-icon"><SparkleIcon size={28} /></div>
-          <div className="pt-title">Memorised<br/>{memCount} verse{memCount === 1 ? '' : 's'}</div>
-          <span className="pt-arrow"><ArrowRightIcon size={14} /></span>
+        <Link to="/memorised" className="action-tile alt">
+          <span className="at-ico"><HeartLine size={20} /></span>
+          <span>Memorised</span>
         </Link>
-      </div>
-
-      {/* Verse of the day */}
-      <div className="featured">
-        <div className="featured-head">
-          <span className="label"><SparkleIcon size={18} /> Verse of the day</span>
-          <span className="pill">{featured.ref}</span>
-        </div>
-        <div className="featured-quote">"{(featured.translation.split('.').slice(0,1)[0] || featured.translation).trim()}."</div>
-        <div className="featured-meta">
-          {SCRIPTURES.find((s) => s.id === featured.scripture)?.name}
-        </div>
-        <div style={{ marginTop: '0.8em' }}>
-          <Link to={`/v/${featured.id}`} className="primary-btn">Open verse →</Link>
-        </div>
+        <Link to="/search" className="action-tile alt2">
+          <span className="at-ico"><SearchLine size={20} /></span>
+          <span>Search</span>
+        </Link>
+        <Link to="/add" className="action-tile alt3">
+          <span className="at-ico"><PlusIcon size={26} /></span>
+          <span>Add new</span>
+        </Link>
       </div>
 
       {totalDue > 0 && (
         <Link to="/revise" className="due-banner">
-          🪷 {totalDue} verse{totalDue === 1 ? '' : 's'} due for revision
-          <ArrowRightIcon size={16} />
+          <span>
+            🪔 {totalDue} verse{totalDue === 1 ? '' : 's'} ready for revision
+          </span>
+          <ChevronRight size={18} />
         </Link>
       )}
 
+      {/* Scriptures */}
       <div className="section-eyebrow">Scriptures</div>
       <div className="card-list">
         {SCRIPTURES.map((s) => {
           const items = getShlokasByScripture(s.id);
-          const t = SCRIPTURE_THEME[s.id];
-          const Ico = t.Icon;
+          const theme = SCRIPTURE_THEME[s.id] || { tint: 'tint-cream', Icon: BookLine };
+          const Ico = theme.Icon;
+          const learned = items.filter((sh) => cards[sh.id]?.memorised).length;
           return (
-            <Link to={`/s/${s.id}`} key={s.id} className="big-card">
-              <div className="bc-icon" style={{ background: t.bg, color: t.ink }}>
-                <Ico size={34} />
+            <Link to={`/s/${s.id}`} key={s.id} className={`scripture-card ${theme.tint}`}>
+              <div className="sc-icon"><Ico size={36} /></div>
+              <div className="sc-text">
+                <div className="sc-title">{s.name}</div>
+                <div className="sc-sub">{s.description}</div>
+                <div className="sc-meta">{items.length} verses · {learned} learned</div>
               </div>
-              <div className="bc-text">
-                <div className="big-card-title">{s.name}</div>
-                <div className="big-card-sub">{s.description}</div>
-                <div className="big-card-meta">{items.length} shlokas</div>
-              </div>
-              <span className="bc-arrow"><ArrowRightIcon size={14} /></span>
+              <div className="sc-arrow"><ChevronRight size={16} /></div>
             </Link>
           );
         })}
       </div>
 
-      <div className="section-eyebrow">Pāṇḍava groups</div>
-      <div className="tile-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-        {GROUPS.map((g) => {
-          const t = GROUP_THEME[g.id];
-          const Ico = t.Icon;
-          return (
-            <Link key={g.id} to={`/groups/${g.id}`} className="mini-tile" style={{ background: t.bg, color: t.ink }}>
-              <div className="mt-icon" style={{ color: t.ink }}><Ico size={56} /></div>
-              <div>
-                <div className="mt-title">{g.name}</div>
-                <div className="mt-meta">{myGroup === g.id ? 'You are here' : 'Tap to view'}</div>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-
-      <div className="section-eyebrow">Quick actions</div>
-      <div className="card-list">
-        <Link to="/add" className="big-card">
-          <div className="bc-icon" style={{ background: 'var(--mint)', color: 'var(--mint-ink)' }}>
-            <PlusIcon size={32} />
-          </div>
-          <div className="bc-text">
-            <div className="big-card-title">Add a shloka</div>
-            <div className="big-card-sub">Fetch from web or type your own.</div>
-          </div>
-          <span className="bc-arrow"><ArrowRightIcon size={14} /></span>
-        </Link>
+      {/* Stats summary */}
+      <div className="section-eyebrow">Your progress</div>
+      <div className="stat-row">
+        <div className="stat-card">
+          <div className="stat-num">{memCount}</div>
+          <div className="stat-label">Memorised</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-num">{Object.keys(cards).length}</div>
+          <div className="stat-label">Learning</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-num">{totalDue}</div>
+          <div className="stat-label">Due today</div>
+        </div>
       </div>
     </div>
   );

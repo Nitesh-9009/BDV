@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes, Navigate } from 'react-router-dom';
+import { NavLink, Route, Routes, Navigate, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import Home from './screens/Home';
 import ScriptureList from './screens/ScriptureList';
 import ShlokaView from './screens/ShlokaView';
@@ -10,23 +11,58 @@ import Search from './screens/Search';
 import Memorised from './screens/Memorised';
 import GroupsHome from './screens/GroupsHome';
 import GroupView from './screens/GroupView';
-import { GroupsIcon, LibraryIcon, LotusMini, MoreIcon, SearchIcon } from './icons';
+import Onboarding from './screens/Onboarding';
+import Profile from './screens/Profile';
+import Settings from './screens/Settings';
+import Streak from './screens/Streak';
+import Splash from './components/Splash';
+import { HomeLine, LotusLine, SearchLine, UserLine, FlameLine } from './icons';
+
+function applyTheme() {
+  const t = localStorage.getItem('shloka:theme') as 'auto' | 'light' | 'dark' | null;
+  document.documentElement.classList.remove('dark', 'light');
+  if (t === 'dark') document.documentElement.classList.add('dark');
+  else if (t === 'light') document.documentElement.classList.add('light');
+}
 
 export default function App() {
+  const loc = useLocation();
+  useEffect(applyTheme, []);
+
+  const onboarded = localStorage.getItem('shloka:onboarded') === '1';
+  const isOnboarding = loc.pathname === '/onboarding';
+  const showShell = !isOnboarding;
+
+  // Force onboarding on first launch
+  if (!onboarded && !isOnboarding) {
+    return <Navigate to="/onboarding" replace />;
+  }
+
   return (
     <div className="app">
-      <header className="app-header">
-        <NavLink to="/" className="brand">
-          <span className="om">ॐ</span>
-          <span><span className="brand-accent">Shloka</span></span>
-        </NavLink>
-      </header>
+      <Splash />
 
-      <main className="app-main">
+      {showShell && (
+        <header className="app-header">
+          <NavLink to="/" className="brand">
+            <span className="om">ॐ</span>
+            <span>Shloka</span>
+          </NavLink>
+          <NavLink to="/streak" className="streak-chip" aria-label="Streak">
+            <FlameLine size={16} /> <StreakNumber />
+          </NavLink>
+        </header>
+      )}
+
+      <main className={isOnboarding ? '' : 'app-main'}>
         <Routes>
+          <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/" element={<Home />} />
           <Route path="/search" element={<Search />} />
           <Route path="/memorised" element={<Memorised />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/streak" element={<Streak />} />
           <Route path="/groups" element={<GroupsHome />} />
           <Route path="/groups/:groupId" element={<GroupView />} />
           <Route path="/s/:scriptureId" element={<ScriptureList />} />
@@ -39,13 +75,45 @@ export default function App() {
         </Routes>
       </main>
 
-      <nav className="tabbar">
-        <NavLink to="/" end>     <span className="tab-ico"><LibraryIcon size={22} /></span><span>Library</span></NavLink>
-        <NavLink to="/search">   <span className="tab-ico"><SearchIcon size={22} /></span><span>Search</span></NavLink>
-        <NavLink to="/revise">   <span className="tab-ico"><LotusMini size={22} /></span><span>Revise</span></NavLink>
-        <NavLink to="/groups">   <span className="tab-ico"><GroupsIcon size={22} /></span><span>Groups</span></NavLink>
-        <NavLink to="/about">    <span className="tab-ico"><MoreIcon size={22} /></span><span>More</span></NavLink>
-      </nav>
+      {showShell && (
+        <nav className="tabbar">
+          <NavLink to="/" end>
+            <span className="tab-ico"><HomeLine size={22} /></span><span>Home</span>
+          </NavLink>
+          <NavLink to="/search">
+            <span className="tab-ico"><SearchLine size={22} /></span><span>Search</span>
+          </NavLink>
+          <NavLink to="/revise">
+            <span className="tab-ico"><LotusLine size={22} /></span><span>Revise</span>
+          </NavLink>
+          <NavLink to="/streak">
+            <span className="tab-ico"><FlameLine size={22} /></span><span>Streak</span>
+          </NavLink>
+          <NavLink to="/profile">
+            <span className="tab-ico"><UserLine size={22} /></span><span>Profile</span>
+          </NavLink>
+        </nav>
+      )}
     </div>
   );
+}
+
+function StreakNumber() {
+  // tiny helper — recomputed each render
+  try {
+    const raw = localStorage.getItem('shloka-app:cards:v2');
+    if (!raw) return <>0</>;
+    const cards = JSON.parse(raw) as Record<string, { successDays?: string[] }>;
+    const days = new Set<string>();
+    Object.values(cards).forEach((c) => c.successDays?.forEach((d) => days.add(d)));
+    const today = new Date();
+    let streak = 0;
+    for (let i = 0; i < 400; i++) {
+      const d = new Date(today); d.setDate(today.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (days.has(key)) streak++;
+      else if (i > 0) break;
+    }
+    return <>{streak}</>;
+  } catch { return <>0</>; }
 }

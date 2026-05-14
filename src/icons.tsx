@@ -208,3 +208,164 @@ export function ArrowRightIcon({ size = 16, className }: P) {
     </>
   ), className);
 }
+
+/* ============================================================
+   Minimal line icons (premium app feel)
+   ============================================================ */
+
+const line = (size: number, content: ReactNode, className?: string) => (
+  <svg
+    width={size} height={size} viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth={1.8}
+    strokeLinecap="round" strokeLinejoin="round"
+    className={className} aria-hidden="true"
+  >{content}</svg>
+);
+
+export function HomeLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M3 11.5L12 4l9 7.5" />
+    <path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9" />
+  </>), className);
+}
+
+export function SearchLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M16 16l4.5 4.5" />
+  </>), className);
+}
+
+export function LotusLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M12 20c-4 0-7-2.5-7.5-6 2 0 4.5 1 6 3" />
+    <path d="M12 20c4 0 7-2.5 7.5-6-2 0-4.5 1-6 3" />
+    <path d="M12 20c-2-2-3-5-2-9 2 2 3 5 3 8" />
+    <path d="M12 20c2-2 3-5 2-9-2 2-3 5-3 8" />
+    <path d="M12 20c-1-3-1-7 0-11 1 4 1 8 0 11z" />
+  </>), className);
+}
+
+export function FlameLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1.5-3 2-5 1 1 1 2 2 1.5 0-2-1-3 0-5.5z" />
+  </>), className);
+}
+
+export function UserLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" />
+  </>), className);
+}
+
+export function BookLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M4 5.5C7 4.5 10 4.5 12 6v13c-2-1.5-5-1.5-8-.5v-13z" />
+    <path d="M20 5.5C17 4.5 14 4.5 12 6v13c2-1.5 5-1.5 8-.5v-13z" />
+  </>), className);
+}
+
+export function PlayFill({ size = 18, className }: P) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M7 4.5v15a1 1 0 0 0 1.5.87l13-7.5a1 1 0 0 0 0-1.74l-13-7.5A1 1 0 0 0 7 4.5z" />
+    </svg>
+  );
+}
+
+export function PauseFill({ size = 18, className }: P) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <rect x="6.5" y="4" width="4" height="16" rx="1.2" />
+      <rect x="13.5" y="4" width="4" height="16" rx="1.2" />
+    </svg>
+  );
+}
+
+export function CogLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.3-1.3L14 3h-4l-.3 2.4a7 7 0 0 0-2.3 1.3l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.3 1.3L10 21h4l.3-2.4a7 7 0 0 0 2.3-1.3l2.3.9 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z" />
+  </>), className);
+}
+
+export function BellLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2H4.5L6 16z" />
+    <path d="M10.5 20.5a2 2 0 0 0 3 0" />
+  </>), className);
+}
+
+export function MoonLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+  </>), className);
+}
+
+export function StarLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M12 3l2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7L12 3z" />
+  </>), className);
+}
+
+export function TrophyLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M8 4h8v4a4 4 0 0 1-8 0V4z" />
+    <path d="M16 6h2.5a1.5 1.5 0 0 1 0 3H16M8 6H5.5a1.5 1.5 0 0 0 0 3H8" />
+    <path d="M10 12v3l-2 4h8l-2-4v-3" />
+  </>), className);
+}
+
+export function ChevronRight({ size = 18, className }: P) {
+  return line(size, (<>
+    <path d="M9 5l7 7-7 7" />
+  </>), className);
+}
+
+export function ChevronLeft({ size = 18, className }: P) {
+  return line(size, (<>
+    <path d="M15 5l-7 7 7 7" />
+  </>), className);
+}
+
+export function CheckLine({ size = 18, className }: P) {
+  return line(size, (<>
+    <path d="M4 12l5 5L20 6" />
+  </>), className);
+}
+
+export function HeartLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+  </>), className);
+}
+
+export function ShareLine({ size = 18, className }: P) {
+  return line(size, (<>
+    <circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" />
+    <path d="M8.2 10.7l7.6-3.4M8.2 13.3l7.6 3.4" />
+  </>), className);
+}
+
+export function InfoLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v6M12 8.5v.01" />
+  </>), className);
+}
+
+export function DownloadLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <path d="M12 4v11M7 11l5 5 5-5" />
+    <path d="M5 19h14" />
+  </>), className);
+}
+
+export function GlobeLine({ size = 22, className }: P) {
+  return line(size, (<>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+  </>), className);
+}
+
