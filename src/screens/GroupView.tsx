@@ -33,6 +33,7 @@ export default function GroupView() {
   const [translation, setTranslation] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
 
   useEffect(() => {
     let unsub: (() => void) | null = null;
@@ -81,6 +82,7 @@ export default function GroupView() {
     setSanskrit(''); setTranslit(''); setTranslation('');
     setChapter(''); setVerse('');
     setMsg('Added!');
+    setAddOpen(false);
     setTimeout(() => setMsg(null), 1500);
   };
 
@@ -126,35 +128,9 @@ export default function GroupView() {
         </div>
       </div>
 
-      <div className="section-eyebrow">Add a shloka</div>
-      <div className="seg">
-        {(['bg', 'sb', 'cc'] as ScriptureId[]).map((s) => (
-          <button key={s} className={`seg-btn ${scripture === s ? 'active' : ''}`} onClick={() => setScripture(s)}>
-            {s === 'bg' ? 'Gītā' : s === 'sb' ? 'Bhāgavatam' : 'Caitanya C.'}
-          </button>
-        ))}
-      </div>
-      <div className="field-row">
-        <label className="field"><span>Chapter</span><input value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. 2" /></label>
-        <label className="field"><span>Verse</span><input value={verse} onChange={(e) => setVerse(e.target.value)} placeholder="e.g. 47" /></label>
-      </div>
-
-      {scripture === 'bg' && (
-        <button className="ghost-btn" disabled={busy} onClick={handleFetch}>🌐 Fetch from web</button>
-      )}
-
-      <label className="field"><span>Sanskrit</span><textarea rows={3} value={sanskrit} onChange={(e) => setSanskrit(e.target.value)} /></label>
-      <label className="field"><span>Transliteration</span><textarea rows={3} value={translit} onChange={(e) => setTranslit(e.target.value)} /></label>
-      <label className="field"><span>Translation</span><textarea rows={3} value={translation} onChange={(e) => setTranslation(e.target.value)} /></label>
-
-      <button className="primary-btn" disabled={busy} onClick={handleAdd}>
-        <PlusIcon size={20} /> Add to {group.name}
-      </button>
-      {msg && <p className="hint" style={{ textAlign: 'center', marginTop: '0.6em' }}>{msg}</p>}
-
       <div className="section-eyebrow">Group shlokas ({sorted.length})</div>
       {sorted.length === 0 ? (
-        <p className="empty-state">No shlokas yet. Be the first to add one.</p>
+        <p className="empty-state">No shlokas yet. Be the first to add one below.</p>
       ) : (
         <div className="group-shloka-list">
           {sorted.map((sh, idx) => (
@@ -172,6 +148,43 @@ export default function GroupView() {
           ))}
         </div>
       )}
+
+      <div className="section-eyebrow" style={{ marginTop: '1.5em' }}>Add a shloka</div>
+      {!addOpen ? (
+        <button className="primary-btn" onClick={() => setAddOpen(true)} style={{ width: '100%' }}>
+          <PlusIcon size={20} /> Add a new shloka to {group.name}
+        </button>
+      ) : (
+        <div className="add-shloka-form">
+          <div className="seg">
+            {(['bg', 'sb', 'cc'] as ScriptureId[]).map((s) => (
+              <button key={s} className={`seg-btn ${scripture === s ? 'active' : ''}`} onClick={() => setScripture(s)}>
+                {s === 'bg' ? 'Gītā' : s === 'sb' ? 'Bhāgavatam' : 'Caitanya C.'}
+              </button>
+            ))}
+          </div>
+          <div className="field-row">
+            <label className="field"><span>Chapter</span><input value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. 2" /></label>
+            <label className="field"><span>Verse</span><input value={verse} onChange={(e) => setVerse(e.target.value)} placeholder="e.g. 47" /></label>
+          </div>
+
+          {scripture === 'bg' && (
+            <button className="ghost-btn" disabled={busy} onClick={handleFetch}>🌐 Fetch from web</button>
+          )}
+
+          <label className="field"><span>Sanskrit</span><textarea rows={3} value={sanskrit} onChange={(e) => setSanskrit(e.target.value)} /></label>
+          <label className="field"><span>Transliteration</span><textarea rows={3} value={translit} onChange={(e) => setTranslit(e.target.value)} /></label>
+          <label className="field"><span>Translation</span><textarea rows={3} value={translation} onChange={(e) => setTranslation(e.target.value)} /></label>
+
+          <div style={{ display: 'flex', gap: '0.6rem' }}>
+            <button className="primary-btn" disabled={busy} onClick={handleAdd} style={{ flex: 1 }}>
+              <PlusIcon size={20} /> Add to {group.name}
+            </button>
+            <button className="ghost-btn" onClick={() => setAddOpen(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {msg && <p className="hint" style={{ textAlign: 'center', marginTop: '0.6em' }}>{msg}</p>}
     </div>
   );
 }
