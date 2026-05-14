@@ -84,11 +84,11 @@ export default function Profile() {
           </div>
           <ChevronRight size={18} />
         </Link>
-        <Link to="/groups" className="settings-row">
+        <Link to="/students" className="settings-row">
           <div className="sr-ico"><ShareLine size={20} /></div>
           <div className="sr-text">
-            <div className="sr-title">Pāṇḍava groups</div>
-            <div className="sr-sub">Share verses with your circle</div>
+            <div className="sr-title">Student groups</div>
+            <div className="sr-sub">Nakula & Arjuna — share with classmates</div>
           </div>
           <ChevronRight size={18} />
         </Link>

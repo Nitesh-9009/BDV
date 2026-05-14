@@ -110,7 +110,7 @@ export default function GroupView() {
 
   return (
     <div className="screen">
-      <Link to="/groups" className="back">← Groups</Link>
+      <Link to="/students" className="back">← Groups</Link>
 
       <div className="group-hero" style={{ ['--group-bg' as any]: COLORS[group.id] }}>
         <div className="gh-icon"><Ico size={44} /></div>

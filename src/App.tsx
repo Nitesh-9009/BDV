@@ -9,7 +9,6 @@ import AddShloka from './screens/AddShloka';
 import About from './screens/About';
 import Search from './screens/Search';
 import Memorised from './screens/Memorised';
-import GroupsHome from './screens/GroupsHome';
 import GroupView from './screens/GroupView';
 import StudentGroups from './screens/StudentGroups';
 import Onboarding from './screens/Onboarding';
@@ -64,7 +63,7 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/streak" element={<Streak />} />
-          <Route path="/groups" element={<GroupsHome />} />
+          <Route path="/groups" element={<Navigate to="/students" replace />} />
           <Route path="/groups/:groupId" element={<GroupView />} />
           <Route path="/students" element={<StudentGroups />} />
           <Route path="/s/:scriptureId" element={<ScriptureList />} />
