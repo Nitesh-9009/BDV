@@ -136,18 +136,30 @@ export async function getFirebase(): Promise<FirestoreLike | null> {
       isReady: true,
       subscribe(g, cb) {
         const col = fs.collection(db, 'groups', g, 'shlokas');
-        const q = fs.query(col, fs.orderBy('chapter'), fs.orderBy('verse'));
-        const unsub = fs.onSnapshot(q, (snap) => {
-          const list = snap.docs.map((d) => d.data() as Shloka);
+        // No orderBy: avoids dropping docs with missing fields and removes
+        // the need for a composite index. We sort client-side.
+        const unsub = fs.onSnapshot(col, (snap) => {
+          const list = snap.docs
+            .map((d) => d.data() as Shloka)
+            .sort((a, b) =>
+              ((a.chapter ?? 0) - (b.chapter ?? 0)) ||
+              ((a.verse ?? 0) - (b.verse ?? 0)) ||
+              ((a.addedAt ?? 0) - (b.addedAt ?? 0))
+            );
           saveLocalGroup(g, list); // mirror locally for offline
           cb(list);
         }, (err) => {
-          console.warn('Firestore subscribe error:', err);
+          console.error('[shloka] Firestore subscribe error for group', g, err);
         });
         return unsub;
       },
       async add(g, sh) {
-        await fs.setDoc(fs.doc(db, 'groups', g, 'shlokas', sh.id), sh);
+        try {
+          await fs.setDoc(fs.doc(db, 'groups', g, 'shlokas', sh.id), sh);
+        } catch (err) {
+          console.error('[shloka] Firestore write failed:', err);
+          throw err;
+        }
       },
       async remove(g, id) {
         await fs.deleteDoc(fs.doc(db, 'groups', g, 'shlokas', id));
