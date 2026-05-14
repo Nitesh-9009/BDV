@@ -15,11 +15,11 @@
   --beige:          #F1E7D4;
   --beige-2:        #E8DBC3;
   --white:          #FFFFFF;
-  --ink:            #221A12;
-  --ink-2:          #4A3D2E;
-  --muted:          #8A7A66;
-  --line:           rgba(34, 26, 18, 0.08);
-  --line-strong:    rgba(34, 26, 18, 0.14);
+  --ink:            #1A130B;
+  --ink-2:          #3A2F22;
+  --muted:          #6B5A45;
+  --line:           rgba(34, 26, 18, 0.10);
+  --line-strong:    rgba(34, 26, 18, 0.18);
   --bg:             var(--cream);
   --bg-2:           var(--cream-2);
   --surface:        rgba(255, 255, 255, 0.78);
@@ -53,9 +53,9 @@
   --surface: rgba(255, 245, 225, 0.04);
   --surface-solid: #1F1810;
   --surface-warm: #221A12;
-  --ink: #F6EBD7; --ink-2: #D9C9AC; --muted: #9C8A6E;
-  --line: rgba(255, 230, 190, 0.08);
-  --line-strong: rgba(255, 230, 190, 0.14);
+  --ink: #FAF1DC; --ink-2: #E5D6B8; --muted: #B8A685;
+  --line: rgba(255, 230, 190, 0.12);
+  --line-strong: rgba(255, 230, 190, 0.20);
   --accent: #F4A668; --accent-ink: #F4A668;
   --calm-grad: linear-gradient(160deg, #14100B 0%, #1F1810 60%, #3A2A14 100%);
   --shadow-2: 0 8px 20px rgba(0, 0, 0, 0.45);
@@ -67,9 +67,9 @@
     --bg: #14100B; --bg-2: #1A140E;
     --surface-solid: #1F1810;
     --surface-warm: #221A12;
-    --ink: #F6EBD7; --ink-2: #D9C9AC; --muted: #9C8A6E;
-    --line: rgba(255, 230, 190, 0.08);
-    --line-strong: rgba(255, 230, 190, 0.14);
+    --ink: #FAF1DC; --ink-2: #E5D6B8; --muted: #B8A685;
+    --line: rgba(255, 230, 190, 0.12);
+    --line-strong: rgba(255, 230, 190, 0.20);
     --accent: #F4A668; --accent-ink: #F4A668;
     --calm-grad: linear-gradient(160deg, #14100B 0%, #1F1810 60%, #3A2A14 100%);
   }
@@ -196,8 +196,8 @@ input:focus, select:focus, textarea:focus {
   color: var(--ink);
 }
 .screen-title .accent { color: var(--accent-ink); font-style: italic; }
-.screen-sub { color: var(--muted); margin: 0.35em 0 1.2em; font-size: 1rem; }
-.hint { color: var(--muted); font-size: 0.95rem; }
+.screen-sub { color: var(--ink-2); margin: 0.35em 0 1.2em; font-size: 1rem; }
+.hint { color: var(--ink-2); font-size: 0.95rem; }
 
 .section-eyebrow {
   font-size: 0.72rem; font-weight: 700;
@@ -224,7 +224,7 @@ input:focus, select:focus, textarea:focus {
   margin: 0.5em 0 1.2em;
 }
 .greeting .hello {
-  font-size: 0.85rem; color: var(--muted);
+  font-size: 0.85rem; color: var(--ink-2);
   font-weight: 600; letter-spacing: 0.02em;
 }
 .greeting h1 {
@@ -301,8 +301,9 @@ input:focus, select:focus, textarea:focus {
   margin-top: 0.85em;
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 1.05rem; line-height: 1.55;
-  color: var(--ink-2); text-align: center;
+  font-size: 1.08rem; line-height: 1.55;
+  color: var(--ink); text-align: center;
+  font-weight: 500;
 }
 .hero-cta { display: flex; gap: 0.6rem; margin-top: 1.1em; }
 .hero-cta .primary-btn { margin-top: 0; }
@@ -382,7 +383,8 @@ input:focus, select:focus, textarea:focus {
   letter-spacing: -0.01em;
 }
 .scripture-card .sc-sub {
-  color: var(--muted); font-size: 0.88rem;
+  color: var(--ink-2);
+  font-size: 0.88rem;
   margin-top: 0.15em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -435,7 +437,7 @@ input:focus, select:focus, textarea:focus {
   font-size: 0.9rem;
 }
 .shloka-row .preview {
-  flex: 1; color: var(--ink-2);
+  flex: 1; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-family: var(--font-display); font-style: italic;
   font-size: 1rem;
@@ -497,20 +499,23 @@ input:focus, select:focus, textarea:focus {
 .verse-block.translit {
   font-family: var(--font-display);
   font-style: italic;
-  font-size: 1.16rem; line-height: 1.8;
+  font-size: 1.18rem; line-height: 1.8;
   text-align: center;
-  color: var(--ink-2);
+  color: var(--ink);
   background: var(--surface-warm);
+  border-color: var(--line-strong);
 }
 .verse-block.translation {
-  background: linear-gradient(135deg, #F6EFE3, #EFE3CB);
-  border-color: transparent;
-  color: var(--ink);
-  font-size: 1.02rem; line-height: 1.7;
+  background: linear-gradient(135deg, #F2DFB4, #E6CC85);
+  border: 1px solid rgba(142, 110, 43, 0.25);
+  color: #2A1F0A;
+  font-size: 1.04rem; line-height: 1.7;
+  font-weight: 500;
 }
 .dark .verse-block.translation, body.dark .verse-block.translation {
-  background: linear-gradient(135deg, #2A2218, #1F1810);
-  color: var(--ink-2);
+  background: linear-gradient(135deg, #3A2A14, #261C10);
+  border-color: rgba(233, 196, 106, 0.30);
+  color: #FAEBC8;
 }
 
 /* Buttons */
@@ -624,7 +629,7 @@ input:focus, select:focus, textarea:focus {
 .tabbar a {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 0.45rem 0;
-  color: var(--muted);
+  color: var(--ink-2);
   font-size: 0.66rem; font-weight: 700;
   gap: 2px; letter-spacing: 0.04em;
   border-radius: var(--r-pill);
@@ -686,7 +691,7 @@ input:focus, select:focus, textarea:focus {
   color: var(--ink);
 }
 .audio-player .ap-sub {
-  font-size: 0.68rem; color: var(--muted);
+  font-size: 0.68rem; color: var(--ink-2);
   letter-spacing: 0.1em; text-transform: uppercase;
   font-weight: 700; margin-top: 0.1em;
 }
@@ -803,10 +808,10 @@ input:focus, select:focus, textarea:focus {
   font-size: 1.55rem; font-weight: 600;
   letter-spacing: -0.01em;
 }
-.group-hero .members { font-size: 0.9rem; color: var(--ink-2); margin-top: 0.15em; }
+.group-hero .members { font-size: 0.9rem; color: var(--ink); margin-top: 0.15em; font-weight: 500; }
 
 .added-by {
-  font-size: 0.72rem; color: var(--muted);
+  font-size: 0.72rem; color: var(--ink-2);
   font-style: italic; margin-left: 0.4em;
   white-space: nowrap;
 }
@@ -830,7 +835,7 @@ input:focus, select:focus, textarea:focus {
 .empty-state {
   text-align: center;
   padding: 2.5rem 1rem;
-  color: var(--muted);
+  color: var(--ink-2);
   font-family: var(--font-display);
   font-style: italic;
   font-size: 1.05rem;
@@ -958,9 +963,10 @@ input:focus, select:focus, textarea:focus {
   font-weight: 700; font-size: 0.82rem;
 }
 .achievement .ach-sub {
-  font-size: 0.66rem;
-  color: var(--muted);
+  font-size: 0.68rem;
+  color: var(--ink-2);
   margin-top: 0.2em;
+  font-weight: 600;
 }
 
 /* Profile + Settings */
@@ -987,7 +993,7 @@ input:focus, select:focus, textarea:focus {
   letter-spacing: -0.02em;
   margin: 0;
 }
-.profile-sub { color: var(--muted); font-size: 0.9rem; margin: 0.2em 0 0; }
+.profile-sub { color: var(--ink-2); font-size: 0.92rem; margin: 0.2em 0 0; }
 
 .settings-list {
   display: flex; flex-direction: column;
@@ -1023,7 +1029,7 @@ input:focus, select:focus, textarea:focus {
 .settings-row.danger .sr-ico { background: #F4D6CF; color: var(--bad); }
 .settings-row .sr-text { flex: 1; }
 .settings-row .sr-title { font-weight: 600; }
-.settings-row .sr-sub { color: var(--muted); font-size: 0.82rem; margin-top: 0.1em; }
+.settings-row .sr-sub { color: var(--ink-2); font-size: 0.82rem; margin-top: 0.1em; }
 .settings-row .sr-end { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 
 /* Switch */
@@ -1122,12 +1128,13 @@ input:focus, select:focus, textarea:focus {
 .onb-title .accent { color: var(--accent-ink); font-style: italic; }
 .onb-desc {
   text-align: center;
-  color: var(--ink-2);
-  font-size: 1rem;
-  line-height: 1.55;
+  color: var(--ink);
+  font-size: 1.02rem;
+  line-height: 1.6;
   margin: 0 auto 1.4em;
   max-width: 36ch;
   position: relative;
+  font-weight: 500;
 }
 .onb-dots {
   display: flex; justify-content: center; gap: 0.45rem;
