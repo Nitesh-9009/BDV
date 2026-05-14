@@ -47,10 +47,25 @@ export default function StudentGroups() {
                 <div className="big-card-sub">{g.tagline}</div>
                 <div className="big-card-meta">{count} shloka{count === 1 ? '' : 's'} shared</div>
               </div>
-              <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                {isMember
-                  ? <span className="chip active">Joined</span>
-                  : <button className="chip" onClick={() => { setMyGroup(g.id); window.location.reload(); }}>Join</button>}
+              <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                {isMember ? (
+                  <>
+                    <span className="chip active">Joined</span>
+                    <button
+                      className="chip"
+                      onClick={() => {
+                        if (confirm(`Leave ${g.name}?`)) {
+                          setMyGroup(null);
+                          window.location.reload();
+                        }
+                      }}
+                    >
+                      Leave
+                    </button>
+                  </>
+                ) : (
+                  <button className="chip" onClick={() => { setMyGroup(g.id); window.location.reload(); }}>Join</button>
+                )}
                 <Link to={`/groups/${g.id}`} className="chip">
                   Open <ChevronRight size={14} />
                 </Link>

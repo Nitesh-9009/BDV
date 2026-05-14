@@ -119,10 +119,28 @@ export default function GroupView() {
         <div>
           <h1>{group.name}</h1>
           <div className="members">{group.tagline}</div>
-          <div style={{ marginTop: '0.4em' }}>
-            {myGroup === group.id
-              ? <span className="chip active">You are a member</span>
-              : <button className="chip" onClick={() => setMyGroup(group.id)}>Join this group</button>}
+          <div style={{ marginTop: '0.4em', display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            {myGroup === group.id ? (
+              <>
+                <span className="chip active">You are a member</span>
+                <button
+                  className="chip"
+                  onClick={() => {
+                    if (confirm(`Leave ${group.name}?`)) {
+                      setMyGroup(null);
+                      // Force re-render so chip state updates.
+                      setList((l) => [...l]);
+                    }
+                  }}
+                >
+                  Leave group
+                </button>
+              </>
+            ) : (
+              <button className="chip" onClick={() => { setMyGroup(group.id); setList((l) => [...l]); }}>
+                Join this group
+              </button>
+            )}
             <span className="chip">{synced ? 'Live sync' : 'On this phone'}</span>
           </div>
         </div>
