@@ -295,7 +295,7 @@ input:focus, select:focus, textarea:focus {
   margin-top: 0.5em;
   font-family: var(--font-skt);
   font-size: 1.4rem; line-height: 1.85;
-  color: #0A0500; text-align: center;
+  color: #C8631E; text-align: center;
   font-weight: 700;
 }
 .hero-sanskrit > * { color: inherit; }
