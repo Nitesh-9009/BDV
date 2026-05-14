@@ -127,6 +127,18 @@ export default function Home() {
         })}
       </div>
 
+      {/* Student Groups */}
+      <div className="section-eyebrow">Student groups</div>
+      <Link to="/students" className="scripture-card tint-violet">
+        <div className="sc-icon">🎓</div>
+        <div className="sc-text">
+          <div className="sc-title">Nakula & Arjuna</div>
+          <div className="sc-sub">Share shlokas with your class</div>
+          <div className="sc-meta">Tap to open</div>
+        </div>
+        <div className="sc-arrow"><ChevronRight size={16} /></div>
+      </Link>
+
       {/* Stats summary */}
       <div className="section-eyebrow">Your progress</div>
       <div className="stat-row">

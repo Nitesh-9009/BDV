@@ -8,6 +8,13 @@ export interface Scripture {
   description: string;
 }
 
+export interface NoteEntry {
+  id: string;
+  by: string;
+  at: number;
+  text: string;
+}
+
 export interface Shloka {
   id: string;
   scripture: ScriptureId;
@@ -20,6 +27,8 @@ export interface Shloka {
   notes?: string;
   groupId?: GroupId;
   addedBy?: string;
+  addedAt?: number;
+  studentNotes?: NoteEntry[];
 }
 
 export interface CardState {

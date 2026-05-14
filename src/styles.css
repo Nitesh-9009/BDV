@@ -1186,3 +1186,138 @@ input:focus, select:focus, textarea:focus {
 @media (max-width: 380px) {
   .action-row { grid-template-columns: 1fr 1fr; }
 }
+
+/* ============ Big card (Student Groups / Groups) ============ */
+.big-card {
+  display: flex; align-items: center; gap: 1rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.big-card .bc-icon {
+  width: 56px; height: 56px;
+  border-radius: 18px;
+  display: grid; place-items: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-1);
+}
+.big-card .bc-text { flex: 1; min-width: 0; }
+.big-card-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem; font-weight: 600;
+  color: var(--ink);
+}
+.big-card-sub { color: var(--ink-2); font-size: 0.88rem; margin-top: 0.1em; }
+.big-card-meta {
+  color: var(--accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-top: 0.35em;
+}
+
+/* ============ Group shloka list (vertical detailed cards) ============ */
+.group-shloka-list {
+  display: flex; flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1.2em;
+}
+.gs-card {
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 1rem 1.1rem 0.9rem;
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  display: flex; flex-direction: column;
+  gap: 0.55rem;
+}
+.gs-head { display: flex; align-items: center; gap: 0.75rem; }
+.gs-num {
+  flex-shrink: 0;
+  min-width: 2.2em; height: 2.2em;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--saffron-soft);
+  color: var(--saffron-deep);
+  font-weight: 800; font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+.gs-head-text { flex: 1; min-width: 0; }
+.gs-ref {
+  font-family: var(--font-display);
+  font-size: 1.05rem; font-weight: 700;
+  color: var(--accent-ink);
+  text-decoration: none;
+  display: inline-block;
+}
+.gs-meta {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  margin-top: 0.1em;
+  display: flex; gap: 0.4em; flex-wrap: wrap;
+}
+.gs-meta strong { color: var(--ink); font-weight: 700; }
+.gs-start {
+  font-family: var(--font-skt);
+  font-size: 1.1rem; line-height: 1.7;
+  color: var(--ink);
+  background: linear-gradient(180deg, #FFFDF8, #FBF2DF);
+  border: 1px solid var(--gold-soft);
+  border-radius: var(--r-md);
+  padding: 0.55em 0.85em;
+  font-weight: 600;
+}
+.dark .gs-start, body.dark .gs-start {
+  background: linear-gradient(180deg, #221A12, #2A2014);
+  border-color: rgba(233, 196, 106, 0.30);
+  color: #FFF1D0;
+}
+.gs-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.gs-actions { display: flex; gap: 0.5rem; margin-top: 0.2em; }
+
+.gs-notes {
+  margin-top: 0.4em;
+  padding-top: 0.7em;
+  border-top: 1px dashed var(--line-strong);
+  display: flex; flex-direction: column;
+  gap: 0.6rem;
+}
+.gs-note-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.gs-note {
+  background: var(--surface-warm);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 0.55em 0.75em;
+}
+.gs-note-text { font-size: 0.92rem; color: var(--ink); line-height: 1.5; white-space: pre-wrap; }
+.gs-note-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.74rem; color: var(--ink-2); margin-top: 0.3em;
+}
+.gs-note-del {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  width: 1.6em; height: 1.6em;
+  border-radius: 50%;
+  font-size: 0.9rem; line-height: 1;
+  padding: 0;
+}
+.gs-note-del:hover { color: #C8631E; border-color: #C8631E; }
+.gs-note-add { display: flex; flex-direction: column; gap: 0.4rem; }
+.gs-note-add textarea {
+  min-height: 2.6em;
+  font-size: 0.92rem;
+  padding: 0.6em 0.8em;
+}
+.gs-note-add .primary-btn { align-self: flex-start; padding: 0.55em 1em; font-size: 0.85rem; }

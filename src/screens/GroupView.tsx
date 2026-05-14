@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  GROUPS, getFirebase, getMyGroup, getNickname, loadLocalGroup, saveLocalGroup, setMyGroup
+  GROUPS, addNoteToGroupShloka, deleteNoteFromGroupShloka,
+  getFirebase, getMyGroup, getNickname, loadLocalGroup, saveLocalGroup, setMyGroup
 } from '../groups';
 import type { GroupId, ScriptureId, Shloka } from '../types';
 import { fetchGitaVerse } from '../customStore';
@@ -63,7 +64,9 @@ export default function GroupView() {
       transliteration: formatTranslitFourLines(translit || translation),
       translation,
       groupId: group.id,
-      addedBy: getNickname() || 'anon'
+      addedBy: getNickname() || 'anon',
+      addedAt: Date.now(),
+      studentNotes: [],
     };
     setBusy(true);
     const fb = await getFirebase();
@@ -153,18 +156,138 @@ export default function GroupView() {
       {sorted.length === 0 ? (
         <p className="empty-state">No shlokas yet. Be the first to add one.</p>
       ) : (
-        <ul className="shloka-list">
-          {sorted.map((sh) => (
-            <li key={sh.id}>
-              <Link to={`/v/${sh.id}`} className="shloka-row">
-                <span className="ref">{sh.ref}</span>
-                <span className="preview">{sh.transliteration.split('\n')[0]}</span>
-                {sh.addedBy && <span className="added-by">— {sh.addedBy}</span>}
-              </Link>
-            </li>
+        <div className="group-shloka-list">
+          {sorted.map((sh, idx) => (
+            <GroupShlokaCard
+              key={sh.id}
+              index={idx + 1}
+              shloka={sh}
+              groupId={group.id}
+              onChange={(updated) => {
+                const next = list.map((s) => (s.id === updated.id ? updated : s));
+                setList(next);
+                saveLocalGroup(group.id, next);
+              }}
+            />
           ))}
-        </ul>
+        </div>
       )}
     </div>
+  );
+}
+
+function fmtDate(ms?: number): string {
+  if (!ms) return '';
+  const d = new Date(ms);
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function startingWords(sanskrit: string, transliteration: string, n = 6): string {
+  const src = (sanskrit || transliteration || '').replace(/\s+/g, ' ').trim();
+  if (!src) return '';
+  const words = src.split(' ').slice(0, n).join(' ');
+  return words + (src.split(' ').length > n ? ' …' : '');
+}
+
+function shortDesc(text: string, max = 110): string {
+  const t = (text || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  return t.slice(0, max).replace(/\s+\S*$/, '') + '…';
+}
+
+interface CardProps {
+  index: number;
+  shloka: Shloka;
+  groupId: GroupId;
+  onChange: (s: Shloka) => void;
+}
+
+function GroupShlokaCard({ index, shloka, groupId, onChange }: CardProps) {
+  const [open, setOpen] = useState(false);
+  const [noteText, setNoteText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const notes = shloka.studentNotes || [];
+  const me = getNickname() || 'anon';
+
+  const addNote = async () => {
+    const text = noteText.trim();
+    if (!text) return;
+    setBusy(true);
+    await addNoteToGroupShloka(groupId, shloka.id, text, me);
+    setBusy(false);
+    setNoteText('');
+    // Reflect local change.
+    onChange({
+      ...shloka,
+      studentNotes: [
+        ...notes,
+        { id: `n-${Date.now().toString(36)}`, by: me, at: Date.now(), text },
+      ],
+    });
+  };
+
+  const removeNote = async (noteId: string) => {
+    await deleteNoteFromGroupShloka(groupId, shloka.id, noteId);
+    onChange({ ...shloka, studentNotes: notes.filter((n) => n.id !== noteId) });
+  };
+
+  return (
+    <article className="gs-card">
+      <header className="gs-head">
+        <span className="gs-num">#{index}</span>
+        <div className="gs-head-text">
+          <Link to={`/v/${shloka.id}`} className="gs-ref">{shloka.ref}</Link>
+          <div className="gs-meta">
+            {shloka.addedBy && <span>by <strong>{shloka.addedBy}</strong></span>}
+            {shloka.addedAt && <span>· {fmtDate(shloka.addedAt)}</span>}
+          </div>
+        </div>
+      </header>
+
+      <div className="gs-start">{startingWords(shloka.sanskrit, shloka.transliteration)}</div>
+      {shloka.translation && (
+        <p className="gs-desc">{shortDesc(shloka.translation)}</p>
+      )}
+
+      <div className="gs-actions">
+        <Link to={`/v/${shloka.id}`} className="chip">Open</Link>
+        <button className="chip" onClick={() => setOpen((o) => !o)}>
+          {open ? 'Hide notes' : `Notes${notes.length ? ` · ${notes.length}` : ''}`}
+        </button>
+      </div>
+
+      {open && (
+        <div className="gs-notes">
+          {notes.length === 0 ? (
+            <p className="hint" style={{ margin: '0.4em 0' }}>No notes yet — add the first one!</p>
+          ) : (
+            <ul className="gs-note-list">
+              {notes.map((n) => (
+                <li key={n.id} className="gs-note">
+                  <div className="gs-note-text">{n.text}</div>
+                  <div className="gs-note-meta">
+                    <span>— {n.by} · {fmtDate(n.at)}</span>
+                    {n.by === me && (
+                      <button className="gs-note-del" onClick={() => removeNote(n.id)} aria-label="Delete note">×</button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="gs-note-add">
+            <textarea
+              rows={2}
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              placeholder="Add a note for your group…"
+            />
+            <button className="primary-btn" disabled={busy || !noteText.trim()} onClick={addNote}>
+              <PlusIcon size={16} /> Add note
+            </button>
+          </div>
+        </div>
+      )}
+    </article>
   );
 }

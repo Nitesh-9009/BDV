@@ -1,4 +1,4 @@
-import type { GroupId, Shloka } from './types';
+import type { GroupId, NoteEntry, Shloka } from './types';
 
 export const GROUPS: { id: GroupId; name: string; emoji: string; color: string; tagline: string }[] = [
   { id: 'yudhisthira', name: 'Yudhiṣṭhira', emoji: '☸',  color: '#fbbf24', tagline: 'Dharma & truth' },
@@ -39,6 +39,59 @@ export function saveLocalGroup(g: GroupId, list: Shloka[]) {
 
 export function loadAllLocalGroups(): Shloka[] {
   return GROUPS.flatMap((g) => loadLocalGroup(g.id));
+}
+
+/** Add a collaborative note to an existing group shloka. */
+export async function addNoteToGroupShloka(
+  g: GroupId,
+  shlokaId: string,
+  text: string,
+  by: string
+): Promise<NoteEntry | null> {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const entry: NoteEntry = {
+    id: `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    by: by || 'anon',
+    at: Date.now(),
+    text: trimmed,
+  };
+  const list = loadLocalGroup(g);
+  const idx = list.findIndex((s) => s.id === shlokaId);
+  if (idx === -1) return null;
+  const updated: Shloka = {
+    ...list[idx],
+    studentNotes: [...(list[idx].studentNotes || []), entry],
+  };
+  const next = [...list];
+  next[idx] = updated;
+  saveLocalGroup(g, next);
+
+  const fb = await getFirebase();
+  if (fb) {
+    try { await fb.add(g, updated); } catch { /* offline ok */ }
+  }
+  return entry;
+}
+
+/** Delete a note (only by its author or for cleanup). */
+export async function deleteNoteFromGroupShloka(
+  g: GroupId,
+  shlokaId: string,
+  noteId: string
+): Promise<void> {
+  const list = loadLocalGroup(g);
+  const idx = list.findIndex((s) => s.id === shlokaId);
+  if (idx === -1) return;
+  const updated: Shloka = {
+    ...list[idx],
+    studentNotes: (list[idx].studentNotes || []).filter((n) => n.id !== noteId),
+  };
+  const next = [...list];
+  next[idx] = updated;
+  saveLocalGroup(g, next);
+  const fb = await getFirebase();
+  if (fb) { try { await fb.add(g, updated); } catch { /* noop */ } }
 }
 
 // ---------- Firebase (lazy) ----------
