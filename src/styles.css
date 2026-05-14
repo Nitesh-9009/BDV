@@ -821,10 +821,13 @@ input:focus, select:focus, textarea:focus {
 .group-hero h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.55rem; font-weight: 600;
+  font-size: 1.55rem; font-weight: 700;
   letter-spacing: -0.01em;
+  color: #000000;
 }
-.group-hero .members { font-size: 0.9rem; color: var(--ink); margin-top: 0.15em; font-weight: 500; }
+.group-hero .members { font-size: 0.95rem; color: #C8631E; margin-top: 0.15em; font-weight: 700; }
+.dark .group-hero h1, body.dark .group-hero h1 { color: #F08A3E; }
+.dark .group-hero .members, body.dark .group-hero .members { color: #F4A668; }
 
 .added-by {
   font-size: 0.72rem; color: var(--ink-2);
@@ -1207,12 +1210,10 @@ input:focus, select:focus, textarea:focus {
 .big-card .bc-text { flex: 1; min-width: 0; }
 .big-card-title {
   font-family: var(--font-display);
-  font-size: 1.15rem; font-weight: 700;
-  color: #000000;
+  font-size: 1.15rem; font-weight: 600;
+  color: var(--ink);
 }
-.big-card-sub { color: #C8631E; font-size: 0.88rem; margin-top: 0.1em; font-weight: 600; }
-.dark .big-card-title, body.dark .big-card-title { color: #F08A3E; }
-.dark .big-card-sub, body.dark .big-card-sub { color: #F4A668; }
+.big-card-sub { color: var(--ink-2); font-size: 0.88rem; margin-top: 0.1em; }
 .big-card-meta {
   color: var(--accent-ink);
   font-size: 0.72rem;
