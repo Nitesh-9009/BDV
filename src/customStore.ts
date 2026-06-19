@@ -58,7 +58,9 @@ export async function fetchGitaVerse(chapter: number, verse: number): Promise<Pa
 
 /**
  * Fetch a Śrīmad-Bhāgavatam or Caitanya-caritāmṛta verse by scraping
- * vedabase.io through a CORS proxy. Best-effort; returns null on failure.
+ * vedabase.io. Tries a direct fetch first (works in native Capacitor /
+ * Android WebView where there is no CORS), then falls back to multiple
+ * public CORS proxies before giving up. Returns null on failure.
  *
  *   scripture  - 'sb' | 'cc'
  *   book       - canto (1-12) for SB, or 'adi' | 'madhya' | 'antya' for CC
@@ -74,15 +76,72 @@ export async function fetchVedabaseVerse(
   const bookSeg = String(book).trim().toLowerCase();
   if (!bookSeg) return null;
   const url = `https://vedabase.io/en/library/${scripture}/${bookSeg}/${chapter}/${verse}/`;
-  const proxied = `https://corsproxy.io/?${encodeURIComponent(url)}`;
+  const html = await fetchHtmlWithFallbacks(url);
+  if (!html) return null;
+  return parseVedabaseHtml(html);
+}
+
+/**
+ * Convenience wrapper that mirrors `fetchGitaVerse` for SB. Pass the canto
+ * (1-12), chapter and verse numbers. Returns the same shape so the caller
+ * can use it identically.
+ */
+export async function fetchSbVerse(
+  canto: number,
+  chapter: number,
+  verse: number
+): Promise<Partial<Shloka> | null> {
+  if (!canto || !chapter || !verse) return null;
+  return fetchVedabaseVerse('sb', String(canto), chapter, verse);
+}
+
+/**
+ * Try fetching a URL as HTML using, in order:
+ *   1. Direct fetch (works on Capacitor / native WebView, no CORS).
+ *   2. corsproxy.io   (returns body as-is)
+ *   3. allorigins.win (wraps in JSON { contents })
+ *   4. cors.eu.org    (returns body as-is)
+ * Returns the HTML body string on first success, or null.
+ */
+async function fetchHtmlWithFallbacks(url: string): Promise<string | null> {
+  // 1. Direct
   try {
-    const r = await fetch(proxied);
-    if (!r.ok) return null;
-    const html = await r.text();
-    return parseVedabaseHtml(html);
-  } catch {
-    return null;
-  }
+    const r = await fetch(url, { headers: { Accept: 'text/html' } });
+    if (r.ok) {
+      const t = await r.text();
+      if (t && t.length > 200) return t;
+    }
+  } catch { /* CORS / network: try proxies */ }
+
+  // 2. corsproxy.io
+  try {
+    const r = await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`);
+    if (r.ok) {
+      const t = await r.text();
+      if (t && t.length > 200) return t;
+    }
+  } catch { /* ignore */ }
+
+  // 3. allorigins (returns JSON-wrapped body)
+  try {
+    const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+    if (r.ok) {
+      const j = await r.json();
+      const t = typeof j?.contents === 'string' ? j.contents : '';
+      if (t && t.length > 200) return t;
+    }
+  } catch { /* ignore */ }
+
+  // 4. cors.eu.org
+  try {
+    const r = await fetch(`https://cors.eu.org/${url}`);
+    if (r.ok) {
+      const t = await r.text();
+      if (t && t.length > 200) return t;
+    }
+  } catch { /* ignore */ }
+
+  return null;
 }
 
 function decodeEntities(s: string): string {
@@ -122,11 +181,24 @@ function stripTags(s: string): string {
 }
 
 function parseVedabaseHtml(html: string): Partial<Shloka> | null {
-  // vedabase.io classes used at time of writing:
-  //   r-devanagari, r-verse-text, r-verse (transliteration), r-synonyms, r-translation
-  const sanskrit = stripTags(pickBlock(html, 'r-devanagari') || pickBlock(html, 'av-devanagari'));
-  const transliteration = stripTags(pickBlock(html, 'r-verse') || pickBlock(html, 'av-verse_text'));
-  const translation = stripTags(pickBlock(html, 'r-translation') || pickBlock(html, 'av-translation'));
+  // vedabase.io has rotated through several class naming schemes over the
+  // years. Try each in turn for every field so the scraper stays useful.
+  const sanskritCandidates    = ['r-devanagari', 'av-devanagari', 'wrapper-devanagari', 'devanagari'];
+  const translitCandidates    = ['r-verse-text', 'r-verse', 'av-verse_text', 'wrapper-verse-text', 'verse-text'];
+  const translationCandidates = ['r-translation', 'av-translation', 'wrapper-translation', 'translation'];
+
+  const pickAny = (classes: string[]): string => {
+    for (const c of classes) {
+      const v = stripTags(pickBlock(html, c));
+      if (v) return v;
+    }
+    return '';
+  };
+
+  const sanskrit       = pickAny(sanskritCandidates);
+  const transliteration = pickAny(translitCandidates);
+  const translation    = pickAny(translationCandidates);
+
   if (!sanskrit && !transliteration && !translation) return null;
   return { sanskrit, transliteration, translation };
 }

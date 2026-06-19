@@ -1,14 +1,73 @@
 import type { GroupId, NoteEntry, Shloka } from './types';
 
 export const GROUPS: { id: GroupId; name: string; emoji: string; color: string; tagline: string }[] = [
-  { id: 'yudhisthira', name: 'Yudhiṣṭhira', emoji: '☸',  color: '#fbbf24', tagline: 'Dharma & truth' },
-  { id: 'bhima',       name: 'Bhīma',        emoji: '⚔',  color: '#f97316', tagline: 'Strength & devotion' },
-  { id: 'arjuna',      name: 'Arjuna',       emoji: '🏹', color: '#a78bfa', tagline: 'Focus & surrender' },
-  { id: 'nakula',      name: 'Nakula',       emoji: '🐎', color: '#22d3ee', tagline: 'Beauty & service' }
+  { id: 'yudhisthira', name: "Year '24", emoji: '☸',  color: '#fbbf24', tagline: 'Class of 2024' },
+  { id: 'bhima',       name: 'Bhīma',     emoji: '⚔',  color: '#f97316', tagline: 'Strength & devotion' },
+  { id: 'arjuna',      name: "Year '25", emoji: '🏹', color: '#a78bfa', tagline: 'Class of 2025' },
+  { id: 'nakula',      name: "Year '26", emoji: '🐎', color: '#22d3ee', tagline: 'Class of 2026' }
 ];
 
 const LOCAL_KEY = (g: GroupId) => `shloka-app:group:${g}:v1`;
 const MEMBER_KEY = 'shloka-app:groupMember:v1';
+const ACCESS_KEY = 'shloka-app:groupAccess:v1';
+
+// SHA-256 hashes of the per-group join passwords.
+// Plaintext (share these with students out-of-band; do NOT commit them):
+//   Year '24 (yudhisthira) -> gita-y24-dharma
+//   Year '25 (arjuna)      -> gita-y25-focus
+//   Year '26 (nakula)      -> gita-y26-seva
+// Rotating a password = compute new SHA-256 hex and replace the value below.
+const GROUP_PASSWORD_HASHES: Partial<Record<GroupId, string>> = {
+  yudhisthira: 'a290e5f5c688a178d909de6402a0df788d7ca54749dc6a57063eb1722cb2b371',
+  arjuna:      '7ddb1d77b1810dba7c382910f5e96b8b78d1c15db28b2dced0cca0d43873d1a0',
+  nakula:      '178774a5a7412ed8d346e7756d4bd60a04331cfee906e32cc98d2b7820d5f684'
+};
+
+function loadAccess(): GroupId[] {
+  try {
+    const raw = localStorage.getItem(ACCESS_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function saveAccess(list: GroupId[]) {
+  localStorage.setItem(ACCESS_KEY, JSON.stringify(Array.from(new Set(list))));
+}
+
+export function hasGroupAccess(g: GroupId): boolean {
+  // Groups without a password are open to everyone.
+  if (!GROUP_PASSWORD_HASHES[g]) return true;
+  return loadAccess().includes(g);
+}
+
+export function groupRequiresPassword(g: GroupId): boolean {
+  return !!GROUP_PASSWORD_HASHES[g];
+}
+
+async function sha256Hex(s: string): Promise<string> {
+  const enc = new TextEncoder().encode(s);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/** Returns true on success and persists access for this device. */
+export async function verifyGroupPassword(g: GroupId, password: string): Promise<boolean> {
+  const expected = GROUP_PASSWORD_HASHES[g];
+  if (!expected) return true; // no password required
+  const got = await sha256Hex(password.trim());
+  if (got === expected) {
+    saveAccess([...loadAccess(), g]);
+    return true;
+  }
+  return false;
+}
+
+export function revokeGroupAccess(g: GroupId) {
+  saveAccess(loadAccess().filter((x) => x !== g));
+}
 
 export function getMyGroup(): GroupId | null {
   return (localStorage.getItem(MEMBER_KEY) as GroupId | null) ?? null;

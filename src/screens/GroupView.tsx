@@ -2,7 +2,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import {
   GROUPS, addNoteToGroupShloka, deleteNoteFromGroupShloka,
-  getFirebase, getMyGroup, getNickname, loadLocalGroup, saveLocalGroup, setMyGroup
+  getFirebase, getMyGroup, getNickname, loadLocalGroup, saveLocalGroup, setMyGroup,
+  groupRequiresPassword, hasGroupAccess, verifyGroupPassword
 } from '../groups';
 import type { GroupId, ScriptureId, Shloka } from '../types';
 import { fetchGitaVerse, fetchVedabaseVerse } from '../customStore';
@@ -155,7 +156,19 @@ export default function GroupView() {
                 </button>
               </>
             ) : (
-              <button className="chip" onClick={() => { setMyGroup(group.id); setList((l) => [...l]); }}>
+              <button
+                className="chip"
+                onClick={async () => {
+                  if (groupRequiresPassword(group.id) && !hasGroupAccess(group.id)) {
+                    const pw = window.prompt(`Enter the password for ${group.name}:`);
+                    if (pw == null) return;
+                    const ok = await verifyGroupPassword(group.id, pw);
+                    if (!ok) { alert(`Wrong password for ${group.name}.`); return; }
+                  }
+                  setMyGroup(group.id);
+                  setList((l) => [...l]);
+                }}
+              >
                 Join this group
               </button>
             )}
