@@ -800,9 +800,9 @@ input:focus, select:focus, textarea:focus {
 
 /* Forms */
 .seg {
-  display: grid;
-  grid-template-columns: repeat(var(--seg-cols, 3), 1fr);
-  gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   margin: 0.8em 0 1em;
   background: var(--surface-warm);
   border: 1px solid var(--line);
@@ -810,12 +810,20 @@ input:focus, select:focus, textarea:focus {
   padding: 4px;
 }
 .seg-btn {
+  flex: 1 1 5.5em;
+  min-width: 0;
   border: none; background: transparent;
   color: var(--muted);
-  padding: 0.7em 0.4em;
+  padding: 0.7em 0.5em;
   border-radius: var(--r-pill);
   font-weight: 700;
   font-size: 0.88rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
 }
 .seg-btn.active {
   background: var(--accent-grad);
@@ -1469,8 +1477,7 @@ input:focus, select:focus, textarea:focus {
   .hero-card { padding: 1.2rem 1rem; }
   .hero-cta { flex-wrap: wrap; }
   .hero-cta > * { flex: 1 1 100%; }
-  .seg { grid-auto-flow: row; }
-  .seg-btn { padding: 0.65em 0.3em; font-size: 0.82rem; }
+  .seg-btn { padding: 0.6em 0.35em; font-size: 0.82rem; }
   .audio-player { flex-wrap: wrap; gap: 0.65rem; }
   .audio-player .ap-text { flex: 1 1 auto; }
   .audio-rates { width: 100%; justify-content: space-between; }
@@ -1482,8 +1489,7 @@ input:focus, select:focus, textarea:focus {
 @media (max-width: 380px) {
   .action-row { grid-template-columns: 1fr 1fr; }
   .grade-row { grid-template-columns: 1fr 1fr; }
-  .seg { display: flex; flex-wrap: wrap; }
-  .seg-btn { flex: 1 1 45%; }
+  .seg-btn { flex: 1 1 calc(50% - 4px); }
   .primary-btn, .ghost-btn { font-size: 0.95rem; padding: 0.9em 1em; }
   .group-hero { flex-direction: column; text-align: center; align-items: center; }
   .group-hero > div { width: 100%; }
