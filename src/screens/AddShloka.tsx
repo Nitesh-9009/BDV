@@ -20,6 +20,20 @@ export default function AddShloka() {
   const [translation, setTranslation] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [fetched, setFetched] = useState(false); // true once a successful fetch is shown
+
+  // Whenever any "what to fetch" input changes, invalidate the previous
+  // preview so the Fetch button reappears and the user isn't looking at
+  // stale text from a different verse.
+  function clearPreview() {
+    if (fetched || sanskrit || transliteration || translation) {
+      setSanskrit('');
+      setTransliteration('');
+      setTranslation('');
+      setFetched(false);
+      setMsg(null);
+    }
+  }
 
   async function doFetch() {
     setMsg(null);
@@ -53,7 +67,7 @@ export default function AddShloka() {
       setSanskrit(data.sanskrit ?? '');
       setTransliteration(data.transliteration ?? '');
       setTranslation(data.translation ?? '');
-      setMode('manual'); // let user review before saving
+      setFetched(true);
       setMsg('Fetched. Review and tap Save.');
     } finally {
       setBusy(false);
@@ -109,7 +123,7 @@ export default function AddShloka() {
 
       <label className="field">
         <span>Scripture</span>
-        <select value={scripture} onChange={(e) => { setScripture(e.target.value as ScriptureId); setBook(''); }}>
+        <select value={scripture} onChange={(e) => { setScripture(e.target.value as ScriptureId); setBook(''); clearPreview(); }}>
           {SCRIPTURES.map((s) => (
             <option key={s.id} value={s.id}>{s.name}</option>
           ))}
@@ -119,13 +133,13 @@ export default function AddShloka() {
       {scripture === 'sb' && (
         <label className="field">
           <span>Canto (1–12)</span>
-          <input type="number" inputMode="numeric" min={1} max={12} value={book} onChange={(e) => setBook(e.target.value)} placeholder="e.g. 1" />
+          <input type="number" inputMode="numeric" min={1} max={12} value={book} onChange={(e) => { setBook(e.target.value); clearPreview(); }} placeholder="e.g. 1" />
         </label>
       )}
       {scripture === 'cc' && (
         <label className="field">
           <span>Līlā</span>
-          <select value={book} onChange={(e) => setBook(e.target.value)}>
+          <select value={book} onChange={(e) => { setBook(e.target.value); clearPreview(); }}>
             <option value="">Select…</option>
             <option value="adi">Ādi-līlā</option>
             <option value="madhya">Madhya-līlā</option>
@@ -137,11 +151,11 @@ export default function AddShloka() {
       <div className="field-row">
         <label className="field">
           <span>Chapter</span>
-          <input type="number" inputMode="numeric" min={1} value={chapter} onChange={(e) => setChapter(e.target.value)} />
+          <input type="number" inputMode="numeric" min={1} value={chapter} onChange={(e) => { setChapter(e.target.value); clearPreview(); }} />
         </label>
         <label className="field">
           <span>Verse</span>
-          <input type="number" inputMode="numeric" min={1} value={verse} onChange={(e) => setVerse(e.target.value)} />
+          <input type="number" inputMode="numeric" min={1} value={verse} onChange={(e) => { setVerse(e.target.value); clearPreview(); }} />
         </label>
       </div>
 
@@ -150,14 +164,29 @@ export default function AddShloka() {
           <p className="hint">
             Fetches from <a href="https://vedabase.io" target="_blank" rel="noreferrer">vedabase.io</a> via a CORS relay.
           </p>
-          <div className="btn-row">
-            <button className="primary-btn" onClick={doFetch} disabled={busy}>
-              {busy ? 'Fetching…' : 'Fetch verse →'}
-            </button>
-            <button className="ghost-btn" onClick={() => setMode('manual')} type="button">
-              Enter manually
-            </button>
-          </div>
+          {!fetched ? (
+            <div className="btn-row">
+              <button className="primary-btn" onClick={doFetch} disabled={busy}>
+                {busy ? 'Fetching…' : 'Fetch verse →'}
+              </button>
+              <button className="ghost-btn" onClick={() => setMode('manual')} type="button">
+                Enter manually
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="preview-card">
+                {sanskrit && <div className="preview-sanskrit">{sanskrit}</div>}
+                {transliteration && <div className="preview-translit">{transliteration}</div>}
+                {translation && <div className="preview-translation">{translation}</div>}
+              </div>
+              <div className="btn-row">
+                <button className="primary-btn" onClick={save} disabled={busy}>Save shloka</button>
+                <button className="ghost-btn" onClick={clearPreview} type="button">Fetch another</button>
+                <button className="ghost-btn" onClick={() => setMode('manual')} type="button">Edit</button>
+              </div>
+            </>
+          )}
         </>
       )}
 
