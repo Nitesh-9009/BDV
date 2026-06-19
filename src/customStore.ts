@@ -57,10 +57,15 @@ export async function fetchGitaVerse(chapter: number, verse: number): Promise<Pa
 }
 
 /**
- * Fetch a Śrīmad-Bhāgavatam or Caitanya-caritāmṛta verse by scraping
- * vedabase.io. Tries a direct fetch first (works in native Capacitor /
- * Android WebView where there is no CORS), then falls back to multiple
- * public CORS proxies before giving up. Returns null on failure.
+ * Fetch a Śrīmad-Bhāgavatam or Caitanya-caritāmṛta verse from vedabase.io.
+ *
+ * Strategy:
+ *   1. Direct fetch (works in native Capacitor WebView when vedabase ships
+ *      CORS headers, otherwise the browser will refuse and we fall through).
+ *   2. Jina Reader (https://r.jina.ai) with `X-Return-Format: html` — this
+ *      returns the full server-rendered vedabase HTML through a free,
+ *      CORS-enabled relay. This is the reliable path for the PWA.
+ *   3. Other public CORS proxies as last-resort fallbacks.
  *
  *   scripture  - 'sb' | 'cc'
  *   book       - canto (1-12) for SB, or 'adi' | 'madhya' | 'antya' for CC
@@ -78,30 +83,54 @@ export async function fetchVedabaseVerse(
   const url = `https://vedabase.io/en/library/${scripture}/${bookSeg}/${chapter}/${verse}/`;
   const html = await fetchHtmlWithFallbacks(url);
   if (!html) return null;
-  return parseVedabaseHtml(html);
+  const parsed = parseVedabaseHtml(html);
+  if (!parsed) return null;
+  // Require at least one of the three fields to be non-empty.
+  if (!parsed.sanskrit && !parsed.transliteration && !parsed.translation) return null;
+  return parsed;
 }
 
 /**
- * Convenience wrapper that mirrors `fetchGitaVerse` for SB. Pass the canto
- * (1-12), chapter and verse numbers. Returns the same shape so the caller
- * can use it identically.
+ * Convenience wrapper that mirrors `fetchGitaVerse` for Śrīmad-Bhāgavatam.
+ * Takes three inputs — canto (1-12), chapter, verse — and returns the same
+ * shape as `fetchGitaVerse` so callers can use them interchangeably.
  */
 export async function fetchSbVerse(
   canto: number,
   chapter: number,
   verse: number
 ): Promise<Partial<Shloka> | null> {
-  if (!canto || !chapter || !verse) return null;
+  if (!canto || canto < 1 || canto > 12) return null;
+  if (!chapter || !verse) return null;
   return fetchVedabaseVerse('sb', String(canto), chapter, verse);
 }
 
 /**
+ * Convenience wrapper for Caitanya-caritāmṛta. `lila` is 'adi' | 'madhya' | 'antya'.
+ */
+export async function fetchCcVerse(
+  lila: 'adi' | 'madhya' | 'antya',
+  chapter: number,
+  verse: number
+): Promise<Partial<Shloka> | null> {
+  if (!lila || !chapter || !verse) return null;
+  return fetchVedabaseVerse('cc', lila, chapter, verse);
+}
+
+/** Returns true only if the response looks like an actual vedabase verse page. */
+function looksLikeVedabaseHtml(s: string): boolean {
+  if (!s || s.length < 500) return false;
+  return s.includes('av-verse_text') || s.includes('av-translation') || s.includes('av-devanagari');
+}
+
+/**
  * Try fetching a URL as HTML using, in order:
- *   1. Direct fetch (works on Capacitor / native WebView, no CORS).
- *   2. corsproxy.io   (returns body as-is)
- *   3. allorigins.win (wraps in JSON { contents })
- *   4. cors.eu.org    (returns body as-is)
- * Returns the HTML body string on first success, or null.
+ *   1. Direct fetch (works on native WebView when CORS allows).
+ *   2. r.jina.ai with X-Return-Format: html (free, CORS-enabled relay).
+ *   3. corsproxy.io
+ *   4. allorigins.win (JSON-wrapped)
+ *   5. cors.eu.org
+ * Returns the HTML body string on first valid response, or null.
  */
 async function fetchHtmlWithFallbacks(url: string): Promise<string | null> {
   // 1. Direct
@@ -109,35 +138,50 @@ async function fetchHtmlWithFallbacks(url: string): Promise<string | null> {
     const r = await fetch(url, { headers: { Accept: 'text/html' } });
     if (r.ok) {
       const t = await r.text();
-      if (t && t.length > 200) return t;
+      if (looksLikeVedabaseHtml(t)) return t;
     }
   } catch { /* CORS / network: try proxies */ }
 
-  // 2. corsproxy.io
+  // 2. Jina Reader in HTML mode — strip the leading scheme so the path is
+  //    "https://r.jina.ai/https://vedabase.io/...".
+  try {
+    const r = await fetch(`https://r.jina.ai/${url}`, {
+      headers: {
+        'X-Return-Format': 'html',
+        'Accept': 'text/html'
+      }
+    });
+    if (r.ok) {
+      const t = await r.text();
+      if (looksLikeVedabaseHtml(t)) return t;
+    }
+  } catch { /* ignore */ }
+
+  // 3. corsproxy.io
   try {
     const r = await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`);
     if (r.ok) {
       const t = await r.text();
-      if (t && t.length > 200) return t;
+      if (looksLikeVedabaseHtml(t)) return t;
     }
   } catch { /* ignore */ }
 
-  // 3. allorigins (returns JSON-wrapped body)
+  // 4. allorigins (returns JSON-wrapped body)
   try {
     const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
     if (r.ok) {
       const j = await r.json();
       const t = typeof j?.contents === 'string' ? j.contents : '';
-      if (t && t.length > 200) return t;
+      if (looksLikeVedabaseHtml(t)) return t;
     }
   } catch { /* ignore */ }
 
-  // 4. cors.eu.org
+  // 5. cors.eu.org
   try {
     const r = await fetch(`https://cors.eu.org/${url}`);
     if (r.ok) {
       const t = await r.text();
-      if (t && t.length > 200) return t;
+      if (looksLikeVedabaseHtml(t)) return t;
     }
   } catch { /* ignore */ }
 
@@ -156,14 +200,18 @@ function decodeEntities(s: string): string {
 }
 
 function pickBlock(html: string, classFragment: string): string {
-  // Find <div class="...classFragment..."> ... </div> (greedy, balanced enough for vedabase).
-  const re = new RegExp(`<div[^>]*class="[^"]*${classFragment}[^"]*"[^>]*>([\\s\\S]*?)<\\/div>\\s*<\\/div>`, 'i');
-  const m = re.exec(html);
-  if (m) return m[1];
-  // Fallback: simpler match.
-  const re2 = new RegExp(`<div[^>]*class="[^"]*${classFragment}[^"]*"[^>]*>([\\s\\S]*?)<\\/div>`, 'i');
-  const m2 = re2.exec(html);
-  return m2 ? m2[1] : '';
+  // Find the opening <div class="...classFragment..."> ... then capture
+  // everything up to the next vedabase section (av-...) or end of document.
+  // This is robust to arbitrary nesting depth inside the section.
+  const openRe = new RegExp(`<div[^>]*class="[^"]*\\b${classFragment}\\b[^"]*"[^>]*>`, 'i');
+  const m = openRe.exec(html);
+  if (!m) return '';
+  const start = m.index + m[0].length;
+  const tail = html.slice(start);
+  // Stop at the next av- section, the start of the rendered footer, or end.
+  const stopRe = /<div[^>]*class="[^"]*\bav-[a-z_-]+\b[^"]*"[^>]*>|<footer\b|<div[^>]*class="[^"]*\bfooter\b/i;
+  const stop = stopRe.exec(tail);
+  return stop ? tail.slice(0, stop.index) : tail;
 }
 
 function stripTags(s: string): string {
@@ -171,6 +219,8 @@ function stripTags(s: string): string {
     s
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
+      .replace(/<\/div>/gi, '\n')
+      .replace(/<h2[^>]*>[\s\S]*?<\/h2>/gi, '') // drop section labels like "Devanagari"
       .replace(/<[^>]+>/g, '')
   )
     .split('\n')
@@ -181,11 +231,12 @@ function stripTags(s: string): string {
 }
 
 function parseVedabaseHtml(html: string): Partial<Shloka> | null {
-  // vedabase.io has rotated through several class naming schemes over the
-  // years. Try each in turn for every field so the scraper stays useful.
-  const sanskritCandidates    = ['r-devanagari', 'av-devanagari', 'wrapper-devanagari', 'devanagari'];
-  const translitCandidates    = ['r-verse-text', 'r-verse', 'av-verse_text', 'wrapper-verse-text', 'verse-text'];
-  const translationCandidates = ['r-translation', 'av-translation', 'wrapper-translation', 'translation'];
+  // vedabase.io is a Next.js app that server-renders verse content into
+  // <div class="av-..."> sections. We try several historical class names
+  // for resilience against future markup tweaks.
+  const sanskritCandidates    = ['av-devanagari', 'r-devanagari', 'wrapper-devanagari'];
+  const translitCandidates    = ['av-verse_text', 'r-verse-text', 'wrapper-verse-text', 'r-verse'];
+  const translationCandidates = ['av-translation', 'r-translation', 'wrapper-translation'];
 
   const pickAny = (classes: string[]): string => {
     for (const c of classes) {
