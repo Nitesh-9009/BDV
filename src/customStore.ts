@@ -32,28 +32,19 @@ export function makeId(scripture: ScriptureId, chapter: number, verse: number): 
 }
 
 /**
- * Fetch a Bhagavad Gita verse from the public-domain
- * https://vedicscriptures.github.io API. Returns null on failure.
+ * Fetch a Bhagavad Gita verse from vedabase.io via the same parser that
+ * powers SB/CC. The previous source (vedicscriptures.github.io) was
+ * decommissioned and now returns 404 for every slok path.
  */
 export async function fetchGitaVerse(chapter: number, verse: number): Promise<Partial<Shloka> | null> {
-  try {
-    const r = await fetch(`https://vedicscriptures.github.io/slok/${chapter}/${verse}`);
-    if (!r.ok) return null;
-    const j = await r.json();
-    // Schema (subset): { slok, transliteration, tej:{ht:..,et:..}, siva:{et}, purohit:{et}, ... }
-    const sanskrit: string = (j.slok ?? '').trim();
-    const transliteration: string = (j.transliteration ?? '').trim();
-    const translation: string =
-      j.purohit?.et?.trim() ||
-      j.siva?.et?.trim() ||
-      j.tej?.et?.trim() ||
-      j.gambir?.et?.trim() ||
-      '';
-    if (!sanskrit) return null;
-    return { sanskrit, transliteration, translation };
-  } catch {
-    return null;
-  }
+  if (!chapter || !verse) return null;
+  const url = `https://vedabase.io/en/library/bg/${chapter}/${verse}/`;
+  const html = await fetchHtmlWithFallbacks(url);
+  if (!html) return null;
+  const parsed = parseVedabaseHtml(html);
+  if (!parsed) return null;
+  if (!parsed.sanskrit && !parsed.transliteration && !parsed.translation) return null;
+  return parsed;
 }
 
 /**

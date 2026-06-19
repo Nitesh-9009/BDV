@@ -148,8 +148,7 @@ export default function AddShloka() {
       {mode === 'fetch' && (
         <>
           <p className="hint">
-            Fetches from <a href="https://vedicscriptures.github.io/" target="_blank" rel="noreferrer">vedicscriptures.github.io</a> (Gītā)
-            or <a href="https://vedabase.io" target="_blank" rel="noreferrer">vedabase.io</a> (Bhāgavatam &amp; Caitanya-caritāmṛta) via a CORS relay.
+            Fetches from <a href="https://vedabase.io" target="_blank" rel="noreferrer">vedabase.io</a> via a CORS relay.
           </p>
           <div className="btn-row">
             <button className="primary-btn" onClick={doFetch} disabled={busy}>
