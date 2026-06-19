@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SCRIPTURES } from '../data';
-import { addCustom, fetchGitaVerse, makeId } from '../customStore';
+import { addCustom, fetchGitaVerse, fetchSbVerse, fetchCcVerse, makeId } from '../customStore';
 import { getOrCreate, loadCards, newCard, saveCards } from '../srs';
+import { formatTranslitFourLines } from '../format';
 import type { ScriptureId, Shloka } from '../types';
 
 type Mode = 'fetch' | 'manual';
@@ -11,6 +12,7 @@ export default function AddShloka() {
   const nav = useNavigate();
   const [mode, setMode] = useState<Mode>('fetch');
   const [scripture, setScripture] = useState<ScriptureId>('bg');
+  const [book, setBook] = useState('');   // SB canto (1-12) or CC līlā (adi/madhya/antya)
   const [chapter, setChapter] = useState<string>('');
   const [verse, setVerse] = useState<string>('');
   const [sanskrit, setSanskrit] = useState('');
@@ -24,19 +26,38 @@ export default function AddShloka() {
     const ch = parseInt(chapter, 10);
     const vs = parseInt(verse, 10);
     if (!ch || !vs) { setMsg('Enter chapter and verse numbers.'); return; }
-    if (scripture !== 'bg') {
-      setMsg('Auto-fetch only supports Bhagavad Gītā. Switch to "Manual" for other scriptures.');
-      return;
-    }
+
     setBusy(true);
-    const data = await fetchGitaVerse(ch, vs);
-    setBusy(false);
-    if (!data) { setMsg('Could not fetch this verse. Check chapter/verse and your connection.'); return; }
-    setSanskrit(data.sanskrit ?? '');
-    setTransliteration(data.transliteration ?? '');
-    setTranslation(data.translation ?? '');
-    setMode('manual'); // let user review before saving
-    setMsg('Fetched. Review and tap Save.');
+    try {
+      let data: Partial<Shloka> | null = null;
+
+      if (scripture === 'bg') {
+        data = await fetchGitaVerse(ch, vs);
+      } else if (scripture === 'sb') {
+        const canto = parseInt(book, 10);
+        if (!canto || canto < 1 || canto > 12) {
+          setMsg('For Śrīmad-Bhāgavatam enter a Canto between 1 and 12.');
+          return;
+        }
+        data = await fetchSbVerse(canto, ch, vs);
+      } else if (scripture === 'cc') {
+        const lila = book.trim().toLowerCase();
+        if (lila !== 'adi' && lila !== 'madhya' && lila !== 'antya') {
+          setMsg('For Caitanya-caritāmṛta enter Līlā as "adi", "madhya", or "antya".');
+          return;
+        }
+        data = await fetchCcVerse(lila as 'adi' | 'madhya' | 'antya', ch, vs);
+      }
+
+      if (!data) { setMsg('Could not fetch this verse. Check the inputs and your connection.'); return; }
+      setSanskrit(data.sanskrit ?? '');
+      setTransliteration(data.transliteration ?? '');
+      setTranslation(data.translation ?? '');
+      setMode('manual'); // let user review before saving
+      setMsg('Fetched. Review and tap Save.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   function save() {
@@ -47,15 +68,17 @@ export default function AddShloka() {
     if (!sanskrit.trim()) { setMsg('Sanskrit text is required.'); return; }
 
     const refPrefix = scripture === 'bg' ? 'BG' : scripture === 'sb' ? 'SB' : 'CC';
+    const bookSeg = book.trim();
+    const refBook = bookSeg ? `${bookSeg}.` : '';
     const id = makeId(scripture, ch, vs);
     const sh: Shloka = {
       id,
       scripture,
-      ref: `${refPrefix} ${ch}.${vs}`,
+      ref: `${refPrefix} ${refBook}${ch}.${vs}`,
       chapter: ch,
       verse: vs,
       sanskrit: sanskrit.trim(),
-      transliteration: transliteration.trim(),
+      transliteration: formatTranslitFourLines(transliteration.trim() || translation.trim()),
       translation: translation.trim()
     };
     addCustom(sh);
@@ -86,12 +109,30 @@ export default function AddShloka() {
 
       <label className="field">
         <span>Scripture</span>
-        <select value={scripture} onChange={(e) => setScripture(e.target.value as ScriptureId)}>
+        <select value={scripture} onChange={(e) => { setScripture(e.target.value as ScriptureId); setBook(''); }}>
           {SCRIPTURES.map((s) => (
             <option key={s.id} value={s.id}>{s.name}</option>
           ))}
         </select>
       </label>
+
+      {scripture === 'sb' && (
+        <label className="field">
+          <span>Canto (1–12)</span>
+          <input type="number" inputMode="numeric" min={1} max={12} value={book} onChange={(e) => setBook(e.target.value)} placeholder="e.g. 1" />
+        </label>
+      )}
+      {scripture === 'cc' && (
+        <label className="field">
+          <span>Līlā</span>
+          <select value={book} onChange={(e) => setBook(e.target.value)}>
+            <option value="">Select…</option>
+            <option value="adi">Ādi-līlā</option>
+            <option value="madhya">Madhya-līlā</option>
+            <option value="antya">Antya-līlā</option>
+          </select>
+        </label>
+      )}
 
       <div className="field-row">
         <label className="field">
@@ -107,20 +148,24 @@ export default function AddShloka() {
       {mode === 'fetch' && (
         <>
           <p className="hint">
-            Fetches Bhagavad Gītā verses from the public-domain{' '}
-            <a href="https://vedicscriptures.github.io/" target="_blank" rel="noreferrer">vedicscriptures.github.io</a> API.
-            For Bhāgavatam / Caitanya Caritāmṛta, switch to Manual.
+            Fetches from <a href="https://vedicscriptures.github.io/" target="_blank" rel="noreferrer">vedicscriptures.github.io</a> (Gītā)
+            or <a href="https://vedabase.io" target="_blank" rel="noreferrer">vedabase.io</a> (Bhāgavatam &amp; Caitanya-caritāmṛta) via a CORS relay.
           </p>
-          <button className="primary-btn" onClick={doFetch} disabled={busy}>
-            {busy ? 'Fetching…' : 'Fetch verse →'}
-          </button>
+          <div className="btn-row">
+            <button className="primary-btn" onClick={doFetch} disabled={busy}>
+              {busy ? 'Fetching…' : 'Fetch verse →'}
+            </button>
+            <button className="ghost-btn" onClick={() => setMode('manual')} type="button">
+              Enter manually
+            </button>
+          </div>
         </>
       )}
 
       {mode === 'manual' && (
         <>
           <label className="field">
-            <span>Sanskrit (Devanagari)</span>
+            <span>Sanskrit / Original</span>
             <textarea
               rows={4}
               value={sanskrit}
@@ -146,7 +191,10 @@ export default function AddShloka() {
               placeholder="You have a right to perform your prescribed duty..."
             />
           </label>
-          <button className="primary-btn" onClick={save}>Save shloka</button>
+          <div className="btn-row">
+            <button className="primary-btn" onClick={save} disabled={busy}>Save shloka</button>
+            <button className="ghost-btn" onClick={() => setMode('fetch')} type="button">Back to fetch</button>
+          </div>
         </>
       )}
 

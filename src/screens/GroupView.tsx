@@ -235,8 +235,8 @@ export default function GroupView() {
           <label className="field"><span>Transliteration</span><textarea rows={3} value={translit} onChange={(e) => setTranslit(e.target.value)} /></label>
           <label className="field"><span>Translation</span><textarea rows={3} value={translation} onChange={(e) => setTranslation(e.target.value)} /></label>
 
-          <div style={{ display: 'flex', gap: '0.6rem' }}>
-            <button className="primary-btn" disabled={busy} onClick={handleAdd} style={{ flex: 1 }}>
+          <div className="btn-row">
+            <button className="primary-btn" disabled={busy} onClick={handleAdd}>
               <PlusIcon size={20} /> Add to {group.name}
             </button>
             <button className="ghost-btn" onClick={() => setAddOpen(false)}>Cancel</button>

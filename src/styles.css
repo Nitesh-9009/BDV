@@ -576,12 +576,6 @@ input:focus, select:focus, textarea:focus {
   font-size: 0.9rem;
 }
 
-.blurred {
-  filter: blur(8px);
-  user-select: none;
-  transition: filter 0.3s ease;
-}
-
 /* Due banner */
 .due-banner {
   display: flex; align-items: center; justify-content: space-between;
@@ -1324,3 +1318,87 @@ input:focus, select:focus, textarea:focus {
   padding: 0.6em 0.8em;
 }
 .gs-note-add .primary-btn { align-self: flex-start; padding: 0.55em 1em; font-size: 0.85rem; }
+
+/* ===================================================================
+   Responsive: button rows, forms, and small-screen tweaks
+   =================================================================== */
+
+/* Button row used in AddShloka + Group add: side-by-side on wide,
+   stacked on narrow. Each child stretches to fill. */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.8em;
+}
+.btn-row > * {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin-top: 0 !important;
+}
+.btn-row .primary-btn,
+.btn-row .ghost-btn { width: auto; }
+
+/* Group add form: stack the "Add to group" + "Cancel" inline buttons
+   sensibly on narrow screens. */
+.add-shloka-form > div[style*="display: flex"] {
+  flex-wrap: wrap;
+}
+.add-shloka-form > div[style*="display: flex"] > * {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* Tablet & up: cap content width and let cards breathe */
+@media (min-width: 768px) {
+  .screen { padding-left: 1.6rem; padding-right: 1.6rem; }
+  .action-row { grid-template-columns: repeat(4, 1fr); }
+  .field-row { gap: 0.9rem; }
+  .hero-card { padding: 1.7rem 1.6rem; }
+  .group-hero { padding: 1.7rem 1.6rem; }
+  .group-hero .gh-icon { width: 86px; height: 86px; }
+  .group-hero h1 { font-size: 1.7rem; }
+}
+
+/* Phones in landscape / small tablets */
+@media (max-width: 640px) {
+  .field-row { grid-template-columns: 1fr; }
+  .grade-row { grid-template-columns: 1fr 1fr; }
+  .group-hero { padding: 1.1rem 1rem; gap: 0.8rem; }
+  .group-hero .gh-icon { width: 56px; height: 56px; border-radius: 16px; }
+  .group-hero h1 { font-size: 1.3rem; line-height: 1.2; }
+  .big-card { padding: 0.9rem 0.95rem; gap: 0.8rem; flex-wrap: wrap; }
+  .big-card .bc-icon { width: 48px; height: 48px; border-radius: 14px; }
+  .big-card-title { font-size: 1.05rem; }
+  .big-card > div:last-child { width: 100%; justify-content: flex-end; }
+  .hero-card { padding: 1.2rem 1rem; }
+  .hero-cta { flex-wrap: wrap; }
+  .hero-cta > * { flex: 1 1 100%; }
+  .seg { grid-auto-flow: row; }
+  .seg-btn { padding: 0.65em 0.3em; font-size: 0.82rem; }
+  .audio-player { flex-wrap: wrap; }
+  .audio-rates { width: 100%; justify-content: center; margin-top: 0.4em; }
+  .gs-note-add .primary-btn { align-self: stretch; width: 100%; }
+}
+
+/* Narrow phones (<= 380px) */
+@media (max-width: 380px) {
+  .action-row { grid-template-columns: 1fr 1fr; }
+  .grade-row { grid-template-columns: 1fr 1fr; }
+  .seg { display: flex; flex-wrap: wrap; }
+  .seg-btn { flex: 1 1 45%; }
+  .primary-btn, .ghost-btn { font-size: 0.95rem; padding: 0.9em 1em; }
+  .group-hero { flex-direction: column; text-align: center; align-items: center; }
+  .group-hero > div { width: 100%; }
+  .big-card { flex-direction: column; align-items: flex-start; text-align: left; }
+  .big-card > div:last-child { width: 100%; justify-content: flex-start; }
+  .field-row { grid-template-columns: 1fr; }
+}
+
+/* Tiny screens (<= 320px) */
+@media (max-width: 320px) {
+  .action-row { grid-template-columns: 1fr; }
+  .grade-row { grid-template-columns: 1fr; }
+}
+
+/* End marker */

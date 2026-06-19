@@ -120,7 +120,10 @@ export async function fetchCcVerse(
 /** Returns true only if the response looks like an actual vedabase verse page. */
 function looksLikeVedabaseHtml(s: string): boolean {
   if (!s || s.length < 500) return false;
-  return s.includes('av-verse_text') || s.includes('av-translation') || s.includes('av-devanagari');
+  return s.includes('av-verse_text')
+      || s.includes('av-translation')
+      || s.includes('av-devanagari')
+      || s.includes('av-bengali');
 }
 
 /**
@@ -232,9 +235,10 @@ function stripTags(s: string): string {
 
 function parseVedabaseHtml(html: string): Partial<Shloka> | null {
   // vedabase.io is a Next.js app that server-renders verse content into
-  // <div class="av-..."> sections. We try several historical class names
-  // for resilience against future markup tweaks.
-  const sanskritCandidates    = ['av-devanagari', 'r-devanagari', 'wrapper-devanagari'];
+  // <div class="av-..."> sections. SB uses av-devanagari; CC uses av-bengali
+  // for the original script. We try several historical class names for
+  // resilience against future markup tweaks.
+  const sanskritCandidates    = ['av-devanagari', 'av-bengali', 'r-devanagari', 'wrapper-devanagari'];
   const translitCandidates    = ['av-verse_text', 'r-verse-text', 'wrapper-verse-text', 'r-verse'];
   const translationCandidates = ['av-translation', 'r-translation', 'wrapper-translation'];
 
