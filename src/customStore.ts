@@ -211,8 +211,11 @@ function pickBlock(html: string, classFragment: string): string {
   if (!m) return '';
   const start = m.index + m[0].length;
   const tail = html.slice(start);
-  // Stop at the next av- section, the start of the rendered footer, or end.
-  const stopRe = /<div[^>]*class="[^"]*\bav-[a-z_-]+\b[^"]*"[^>]*>|<footer\b|<div[^>]*class="[^"]*\bfooter\b/i;
+  // Stop at the next av-* section, the pager / prev-next nav (`mt-10`),
+  // any <nav>/<aside>/<footer>, or the end of <main>. Without these last
+  // boundaries, the final av-* section (e.g. CC translation when there is
+  // no purport) would swallow page-chrome links like "Previous chapter".
+  const stopRe = /<div[^>]*class="[^"]*\bav-[a-z_-]+\b[^"]*"[^>]*>|<div[^>]*class="[^"]*\bmt-10\b|<\/main\b|<footer\b|<nav\b|<aside\b|<div[^>]*class="[^"]*\bfooter\b/i;
   const stop = stopRe.exec(tail);
   return stop ? tail.slice(0, stop.index) : tail;
 }
@@ -223,12 +226,21 @@ function stripTags(s: string): string {
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
       .replace(/<\/div>/gi, '\n')
-      .replace(/<h2[^>]*>[\s\S]*?<\/h2>/gi, '') // drop section labels like "Devanagari"
+      .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi, '') // drop section labels
       .replace(/<[^>]+>/g, '')
   )
     .split('\n')
     .map((l) => l.trim())
-    .filter(Boolean)
+    .filter((l) => {
+      // Drop stray section labels and pager link text that sometimes leaks
+      // through when an av-* section is followed by navigation chrome.
+      if (!l) return false;
+      const lc = l.toLowerCase();
+      if (/^(translation|devanagari|bengali|verse text|synonyms|purport)$/i.test(lc)) return false;
+      if (/^(previous|next)\s+(verse|chapter|canto|l[īi]l[āa]|book)\b/i.test(lc)) return false;
+      if (/^(chapter|canto)\s+\d+\b/i.test(lc)) return false;
+      return true;
+    })
     .join('\n')
     .trim();
 }
