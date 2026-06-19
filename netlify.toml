@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Match the CI / local toolchain.
+  NODE_VERSION = "22"
+  # The repo has peer-dep conflicts that need the legacy resolver.
+  NPM_FLAGS = "--legacy-peer-deps"
+
+# The app uses HashRouter, so deep links work without rewrites. This
+# fallback is here only as a safety net for any non-hash path.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
