@@ -46,7 +46,10 @@ export default function ScriptureList() {
             return (
               <li key={sh.id}>
                 <Link to={`/v/${sh.id}`} className="shloka-row">
-                  <span className="ref">{sh.ref}</span>
+                  <span className="ref">
+                    {sh.ref}
+                    {sh.title && <span className="row-tag">{sh.title}</span>}
+                  </span>
                   <span className="preview">{sh.transliteration.split('\n')[0]}</span>
                   {learning && (
                     <span className="row-progress" title={`${days}/3 days`}>

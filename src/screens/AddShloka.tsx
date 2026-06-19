@@ -19,6 +19,7 @@ export default function AddShloka() {
   const [book, setBook] = useState('');   // SB canto (1-12) or CC līlā (adi/madhya/antya)
   const [chapter, setChapter] = useState<string>('');
   const [verse, setVerse] = useState<string>('');
+  const [title, setTitle] = useState('');
   const [sanskrit, setSanskrit] = useState('');
   const [transliteration, setTransliteration] = useState('');
   const [translation, setTranslation] = useState('');
@@ -97,7 +98,8 @@ export default function AddShloka() {
       verse: vs,
       sanskrit: sanskrit.trim(),
       transliteration: formatTranslitFourLines(transliteration.trim() || translation.trim()),
-      translation: translation.trim()
+      translation: translation.trim(),
+      title: title.trim() || undefined
     };
     addCustom(sh);
 
@@ -162,6 +164,15 @@ export default function AddShloka() {
           <input type="number" inputMode="numeric" min={1} value={verse} onChange={(e) => { setVerse(e.target.value); clearPreview(); }} />
         </label>
       </div>
+
+      <label className="field">
+        <span>Title / tag <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span>
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="e.g. Karma yoga, Favourites — search by this later"
+        />
+      </label>
 
       {mode === 'fetch' && (
         <>

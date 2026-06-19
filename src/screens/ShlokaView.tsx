@@ -31,6 +31,7 @@ export default function ShlokaView() {
     <div className="screen">
       <Link to={`/s/${sh.scripture}`} className="back">← Back</Link>
       <h1 className="screen-title">{sh.ref}</h1>
+      {sh.title && <p className="screen-sub"><span className="row-tag">{sh.title}</span></p>}
       {sh.addedBy && <p className="screen-sub">added by {sh.addedBy}</p>}
 
       <section className="verse-block sanskrit">

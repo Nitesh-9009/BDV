@@ -22,6 +22,15 @@ export default function GroupView() {
   const { groupId = '' } = useParams();
   const group = GROUPS.find((g) => g.id === groupId);
 
+  // Access gate: a password-protected group is fully hidden (content not even
+  // fetched) until this device has verified the password.
+  const [access, setAccess] = useState<boolean>(() =>
+    group ? hasGroupAccess(group.id) : false
+  );
+  const [gatePw, setGatePw] = useState('');
+  const [gateBusy, setGateBusy] = useState(false);
+  const [gateErr, setGateErr] = useState('');
+
   const [list, setList] = useState<Shloka[]>(() => loadLocalGroup(groupId as GroupId));
   const [synced, setSynced] = useState(false);
 
@@ -39,6 +48,7 @@ export default function GroupView() {
   const [addOpen, setAddOpen] = useState(false);
 
   useEffect(() => {
+    if (!access) return; // don't fetch protected content without access
     let unsub: (() => void) | null = null;
     (async () => {
       const fb = await getFirebase();
@@ -47,7 +57,7 @@ export default function GroupView() {
       unsub = fb.subscribe(group.id, (l) => setList(l));
     })();
     return () => { if (unsub) unsub(); };
-  }, [group]);
+  }, [group, access]);
 
   const Ico = group ? ICONS[group.id] : null;
 
@@ -148,6 +158,51 @@ export default function GroupView() {
 
   if (!group) return <p className="screen">Unknown group.</p>;
   const myGroup = getMyGroup();
+
+  // Locked groups stay fully hidden until the password is verified on this
+  // device. No verses, members, or add-form are rendered before then.
+  if (!access) {
+    const unlock = async () => {
+      setGateErr('');
+      if (!gatePw.trim()) { setGateErr('Enter the group password.'); return; }
+      setGateBusy(true);
+      const ok = await verifyGroupPassword(group.id, gatePw);
+      setGateBusy(false);
+      if (!ok) { setGateErr('Wrong password. Ask your teacher for the group password.'); return; }
+      setGatePw('');
+      setAccess(true);
+    };
+    return (
+      <div className="screen">
+        <Link to="/students" className="back">← Groups</Link>
+        <div className="group-hero" style={{ ['--group-bg' as any]: COLORS[group.id] }}>
+          <div className="gh-icon"><Ico size={44} /></div>
+          <div>
+            <h1>{group.name} 🔒</h1>
+            <div className="members">{group.tagline}</div>
+          </div>
+        </div>
+        <p className="screen-sub" style={{ marginTop: '1.2em' }}>
+          This is a private group. Enter the password to view and join it.
+        </p>
+        <label className="field">
+          <span>Group password</span>
+          <input
+            type="password"
+            value={gatePw}
+            autoFocus
+            onChange={(e) => { setGatePw(e.target.value); setGateErr(''); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') unlock(); }}
+            placeholder="Ask your teacher"
+          />
+        </label>
+        {gateErr && <p className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{gateErr}</p>}
+        <button className="primary-btn" disabled={gateBusy} onClick={unlock} style={{ marginTop: '0.6em' }}>
+          {gateBusy ? 'Checking…' : 'Unlock group →'}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="screen">

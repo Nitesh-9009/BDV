@@ -271,6 +271,7 @@ export function searchShlokas(q: string): Shloka[] {
   if (!needle) return [];
   return allShlokas().filter((s) =>
     (s.ref || '').toLowerCase().includes(needle) ||
+    (s.title || '').toLowerCase().includes(needle) ||
     (s.sanskrit || '').toLowerCase().includes(needle) ||
     (s.transliteration || '').toLowerCase().includes(needle) ||
     (s.translation || '').toLowerCase().includes(needle)

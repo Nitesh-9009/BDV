@@ -439,6 +439,23 @@ input:focus, select:focus, textarea:focus {
   min-width: 6.2em;
   font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+.shloka-row .row-tag {
+  align-self: flex-start;
+  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.01em;
+  color: var(--saffron-deep);
+  background: var(--saffron-soft);
+  border-radius: 999px;
+  padding: 0.1em 0.6em;
+  max-width: 9em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .shloka-row .preview {
   flex: 1; color: var(--ink);

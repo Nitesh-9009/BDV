@@ -32,7 +32,10 @@ export default function Search() {
           {results.map((sh) => (
             <li key={sh.id}>
               <Link to={`/v/${sh.id}`} className="shloka-row">
-                <span className="ref">{sh.ref}</span>
+                <span className="ref">
+                  {sh.ref}
+                  {sh.title && <span className="row-tag">{sh.title}</span>}
+                </span>
                 <span className="preview">{(sh.transliteration || sh.sanskrit || '').split('\n')[0]}</span>
               </Link>
             </li>
