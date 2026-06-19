@@ -1,53 +1,48 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import {
-  GROUPS, getNickname, setMyGroup, setNickname, getMyGroup, loadLocalGroup,
-  groupRequiresPassword, verifyGroupPassword, hasGroupAccess
+  GROUPS, getNickname, setMyGroup, setNickname, getMyGroup,
+  findGroupByPassword, hasGroupAccess
 } from '../groups';
-import { BowIcon, HorseIcon, CrownIcon, ChevronRight } from '../icons';
-import type { GroupId } from '../types';
-
-const STUDENT_IDS = ['yudhisthira', 'arjuna', 'nakula'] as const;
-const ICONS: Record<string, any> = {
-  yudhisthira: CrownIcon,
-  arjuna: BowIcon,
-  nakula: HorseIcon
-};
-const COLORS: Record<string, { bg: string; ink: string }> = {
-  yudhisthira: { bg: 'var(--yellow)', ink: 'var(--yellow-ink)' },
-  arjuna:      { bg: 'var(--lilac)',  ink: 'var(--lilac-ink)' },
-  nakula:      { bg: 'var(--teal)',   ink: 'var(--teal-ink)' },
-};
+import { ChevronRight, GroupsIcon } from '../icons';
 
 export default function StudentGroups() {
+  const nav = useNavigate();
   const [nick, setNick] = useState(getNickname());
-  const [busy, setBusy] = useState<GroupId | null>(null);
-  const [err, setErr] = useState<string>('');
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   const myGroup = getMyGroup();
-  const studentGroups = GROUPS.filter((g) => STUDENT_IDS.includes(g.id as any));
 
-  async function handleJoin(id: GroupId, name: string) {
+  // If this device has already joined a group, show only that group — never
+  // the names of any others.
+  const joined = myGroup && hasGroupAccess(myGroup)
+    ? GROUPS.find((g) => g.id === myGroup)
+    : null;
+
+  async function handleJoin() {
     setErr('');
-    if (groupRequiresPassword(id) && !hasGroupAccess(id)) {
-      const pw = window.prompt(`Enter the password for ${name}:`);
-      if (pw == null) return;
-      setBusy(id);
-      const ok = await verifyGroupPassword(id, pw);
-      setBusy(null);
-      if (!ok) {
-        setErr(`Wrong password for ${name}.`);
-        return;
-      }
+    if (!pw.trim()) { setErr('Enter your group password.'); return; }
+    setBusy(true);
+    const id = await findGroupByPassword(pw);
+    setBusy(false);
+    if (!id) {
+      setErr('No group matches that password. Check with your teacher.');
+      return;
     }
     setMyGroup(id);
-    window.location.reload();
+    setPw('');
+    nav(`/groups/${id}`);
   }
 
   return (
     <div className="screen">
       <Link to="/" className="back">← Home</Link>
-      <h1 className="screen-title">Student <span className="accent">groups</span></h1>
-      <p className="screen-sub">Join your class group to share shlokas and notes with classmates. A password is required to join — ask your teacher.</p>
+      <h1 className="screen-title">Join a <span className="accent">group</span></h1>
+      <p className="screen-sub">
+        Groups are private. Enter your nickname and the password your teacher gave
+        you to join and share shlokas &amp; notes with your group.
+      </p>
 
       <label className="field">
         <span>Your nickname</span>
@@ -58,61 +53,57 @@ export default function StudentGroups() {
         />
       </label>
 
-      {err && <div className="hint" style={{ color: 'var(--danger, #c0392b)', marginTop: '0.5rem' }}>{err}</div>}
+      <label className="field">
+        <span>Group password</span>
+        <input
+          type="password"
+          value={pw}
+          onChange={(e) => { setPw(e.target.value); setErr(''); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') handleJoin(); }}
+          placeholder="Ask your teacher"
+        />
+      </label>
 
-      <div className="section-eyebrow">Choose your group</div>
-      <div className="card-list">
-        {studentGroups.map((g) => {
-          const Ico = ICONS[g.id];
-          const c = COLORS[g.id];
-          const count = loadLocalGroup(g.id).length;
-          const isMember = myGroup === g.id;
-          const locked = groupRequiresPassword(g.id) && !hasGroupAccess(g.id);
-          return (
-            <div key={g.id} className="big-card">
-              <div className="bc-icon" style={{ background: c.bg, color: c.ink }}>
-                <Ico size={36} />
-              </div>
-              <div className="bc-text">
-                <div className="big-card-title">
-                  {g.name} {locked && <span aria-label="password protected" title="Password required">🔒</span>}
-                </div>
-                <div className="big-card-sub">{g.tagline}</div>
-                <div className="big-card-meta">{count} shloka{count === 1 ? '' : 's'} shared</div>
-              </div>
-              <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                {isMember ? (
-                  <>
-                    <span className="chip active">Joined</span>
-                    <button
-                      className="chip"
-                      onClick={() => {
-                        if (confirm(`Leave ${g.name}?`)) {
-                          setMyGroup(null);
-                          window.location.reload();
-                        }
-                      }}
-                    >
-                      Leave
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    className="chip"
-                    disabled={busy === g.id}
-                    onClick={() => handleJoin(g.id, g.name)}
-                  >
-                    {busy === g.id ? 'Checking…' : (locked ? 'Join (password)' : 'Join')}
-                  </button>
-                )}
-                <Link to={`/groups/${g.id}`} className="chip">
-                  Open <ChevronRight size={14} />
-                </Link>
-              </div>
+      {err && (
+        <div className="hint" style={{ color: 'var(--danger, #c0392b)', marginTop: '0.4rem' }}>
+          {err}
+        </div>
+      )}
+
+      <button className="primary-btn" disabled={busy} onClick={handleJoin} style={{ marginTop: '0.6em', width: '100%' }}>
+        {busy ? 'Checking…' : 'Join group →'}
+      </button>
+
+      {joined && (
+        <>
+          <div className="section-eyebrow" style={{ marginTop: '1.8em' }}>Your group</div>
+          <div className="big-card">
+            <div className="bc-icon" style={{ background: 'var(--teal)', color: 'var(--teal-ink)' }}>
+              <GroupsIcon size={32} />
             </div>
-          );
-        })}
-      </div>
+            <div className="bc-text">
+              <div className="big-card-title">{joined.name}</div>
+              <div className="big-card-sub">You are a member</div>
+            </div>
+            <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                className="chip"
+                onClick={() => {
+                  if (confirm(`Leave ${joined.name}?`)) {
+                    setMyGroup(null);
+                    window.location.reload();
+                  }
+                }}
+              >
+                Leave
+              </button>
+              <Link to={`/groups/${joined.id}`} className="chip">
+                Open <ChevronRight size={14} />
+              </Link>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

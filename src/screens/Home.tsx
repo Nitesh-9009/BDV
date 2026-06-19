@@ -123,13 +123,13 @@ export default function Home() {
       </div>
 
       {/* Student Groups */}
-      <div className="section-eyebrow">Student groups</div>
+      <div className="section-eyebrow">Groups</div>
       <Link to="/students" className="scripture-card tint-violet">
-        <div className="sc-icon">🎓</div>
+        <div className="sc-icon">🔐</div>
         <div className="sc-text">
-          <div className="sc-title">Year '24 · '25 · '26</div>
-          <div className="sc-sub">Share shlokas &amp; notes with your class group</div>
-          <div className="sc-meta">Tap to open</div>
+          <div className="sc-title">Private groups</div>
+          <div className="sc-sub">Join with a password to share shlokas &amp; notes</div>
+          <div className="sc-meta">Tap to join</div>
         </div>
         <div className="sc-arrow"><ChevronRight size={16} /></div>
       </Link>

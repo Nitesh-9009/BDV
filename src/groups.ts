@@ -4,7 +4,7 @@ export const GROUPS: { id: GroupId; name: string; emoji: string; color: string; 
   { id: 'yudhisthira', name: "Year '24", emoji: '☸',  color: '#fbbf24', tagline: 'Class of 2024' },
   { id: 'bhima',       name: 'Bhīma',     emoji: '⚔',  color: '#f97316', tagline: 'Strength & devotion' },
   { id: 'arjuna',      name: "Year '25", emoji: '🏹', color: '#a78bfa', tagline: 'Class of 2025' },
-  { id: 'nakula',      name: "Year '26", emoji: '🐎', color: '#22d3ee', tagline: 'Class of 2026' }
+  { id: 'nakula',      name: 'Shloka group', emoji: '🐎', color: '#22d3ee', tagline: 'Memorise together' }
 ];
 
 const LOCAL_KEY = (g: GroupId) => `shloka-app:group:${g}:v1`;
@@ -13,14 +13,14 @@ const ACCESS_KEY = 'shloka-app:groupAccess:v1';
 
 // SHA-256 hashes of the per-group join passwords.
 // Plaintext (share these with students out-of-band; do NOT commit them):
-//   Year '24 (yudhisthira) -> gita-y24-dharma
-//   Year '25 (arjuna)      -> gita-y25-focus
-//   Year '26 (nakula)      -> gita-y26-seva
+//   Year '24 (yudhisthira) -> dharma-24-gita
+//   Year '25 (arjuna)      -> focus-25-gita
+//   Shloka group (nakula)  -> shloka-group-2026
 // Rotating a password = compute new SHA-256 hex and replace the value below.
 const GROUP_PASSWORD_HASHES: Partial<Record<GroupId, string>> = {
-  yudhisthira: 'a290e5f5c688a178d909de6402a0df788d7ca54749dc6a57063eb1722cb2b371',
-  arjuna:      '7ddb1d77b1810dba7c382910f5e96b8b78d1c15db28b2dced0cca0d43873d1a0',
-  nakula:      '178774a5a7412ed8d346e7756d4bd60a04331cfee906e32cc98d2b7820d5f684'
+  yudhisthira: 'de016839a41b44c8b734bbed9e28598445929e216871748b870cf3482a87767d',
+  arjuna:      '8bd1aca144fd641ce7214986c57e48471477fb9f6cb90e5a08c4ff5151c680d9',
+  nakula:      '4f0ea346ebb8851cd01d5ba86fc36458442f9f2261b37c67f6e8dcac61d40036'
 };
 
 function loadAccess(): GroupId[] {
@@ -67,6 +67,22 @@ export async function verifyGroupPassword(g: GroupId, password: string): Promise
 
 export function revokeGroupAccess(g: GroupId) {
   saveAccess(loadAccess().filter((x) => x !== g));
+}
+
+/**
+ * Find which group a password unlocks, without revealing any group names in
+ * the UI. Returns the matching GroupId (and persists access for this device)
+ * or null if no group matches.
+ */
+export async function findGroupByPassword(password: string): Promise<GroupId | null> {
+  const got = await sha256Hex(password.trim());
+  for (const [id, hash] of Object.entries(GROUP_PASSWORD_HASHES)) {
+    if (hash === got) {
+      saveAccess([...loadAccess(), id as GroupId]);
+      return id as GroupId;
+    }
+  }
+  return null;
 }
 
 export function getMyGroup(): GroupId | null {
