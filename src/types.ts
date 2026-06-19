@@ -29,6 +29,8 @@ export interface Shloka {
   addedBy?: string;
   addedAt?: number;
   studentNotes?: NoteEntry[];
+  /** Optional, group-only category label used to group verses on the group page. */
+  title?: string;
 }
 
 export interface CardState {

@@ -214,7 +214,11 @@ export async function getFirebase(): Promise<FirestoreLike | null> {
       },
       async add(g, sh) {
         try {
-          await fs.setDoc(fs.doc(db, 'groups', g, 'shlokas', sh.id), sh);
+          // Firestore rejects `undefined` field values — drop any before write.
+          const clean = Object.fromEntries(
+            Object.entries(sh).filter(([, v]) => v !== undefined)
+          );
+          await fs.setDoc(fs.doc(db, 'groups', g, 'shlokas', sh.id), clean);
         } catch (err) {
           console.error('[shloka] Firestore write failed:', err);
           throw err;

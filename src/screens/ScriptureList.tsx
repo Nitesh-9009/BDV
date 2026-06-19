@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getScripture, getShlokasByScripture } from '../data';
 import { useLiveCards } from '../useCards';
 import { useMemo } from 'react';
-import { BookIcon, LotusIcon, QuillIcon } from '../icons';
+import { BookIcon, LotusIcon, QuillIcon, PlusIcon } from '../icons';
 
 const THEME: Record<string, { bg: string; ink: string; Icon: any }> = {
   bg: { bg: 'var(--pink)',   ink: 'var(--pink-ink)',   Icon: LotusIcon },
@@ -60,6 +60,10 @@ export default function ScriptureList() {
           })}
         </ul>
       )}
+
+      <Link to={`/add?scripture=${scriptureId}`} className="primary-btn" style={{ marginTop: '1.2em' }}>
+        <PlusIcon size={20} /> Add a new shloka to {scripture.name}
+      </Link>
     </div>
   );
 }

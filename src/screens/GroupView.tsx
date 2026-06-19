@@ -30,6 +30,7 @@ export default function GroupView() {
   const [book, setBook] = useState('');
   const [chapter, setChapter] = useState('');
   const [verse, setVerse] = useState('');
+  const [title, setTitle] = useState('');
   const [sanskrit, setSanskrit] = useState('');
   const [translit, setTranslit] = useState('');
   const [translation, setTranslation] = useState('');
@@ -68,6 +69,7 @@ export default function GroupView() {
       sanskrit,
       transliteration: formatTranslitFourLines(translit || translation),
       translation,
+      title: title.trim() || undefined,
       groupId: group.id,
       addedBy: getNickname() || 'anon',
       addedAt: Date.now(),
@@ -84,7 +86,7 @@ export default function GroupView() {
     }
     setBusy(false);
     setSanskrit(''); setTranslit(''); setTranslation('');
-    setChapter(''); setVerse(''); setBook('');
+    setChapter(''); setVerse(''); setBook(''); setTitle('');
     setMsg('Added!');
     setAddOpen(false);
     setTimeout(() => setMsg(null), 1500);
@@ -125,6 +127,24 @@ export default function GroupView() {
     () => [...list].sort((a, b) => (a.chapter - b.chapter) || (a.verse - b.verse)),
     [list]
   );
+
+  // Group verses by their optional title. Titled categories come first
+  // (alphabetically); untitled verses fall under "Uncategorised" last.
+  const categories = useMemo(() => {
+    const map = new Map<string, Shloka[]>();
+    for (const sh of sorted) {
+      const key = (sh.title || '').trim() || '\u00ffUncategorised';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(sh);
+    }
+    return [...map.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, items]) => ({
+        title: key === '\u00ffUncategorised' ? 'Uncategorised' : key,
+        items,
+      }));
+  }, [sorted]);
+  const hasTitles = useMemo(() => sorted.some((s) => (s.title || '').trim()), [sorted]);
 
   if (!group) return <p className="screen">Unknown group.</p>;
   const myGroup = getMyGroup();
@@ -180,7 +200,7 @@ export default function GroupView() {
       <div className="section-eyebrow">Group shlokas ({sorted.length})</div>
       {sorted.length === 0 ? (
         <p className="empty-state">No shlokas yet. Be the first to add one below.</p>
-      ) : (
+      ) : !hasTitles ? (
         <div className="group-shloka-list">
           {sorted.map((sh, idx) => (
             <GroupShlokaCard
@@ -196,6 +216,27 @@ export default function GroupView() {
             />
           ))}
         </div>
+      ) : (
+        categories.map((cat) => (
+          <div key={cat.title} className="group-category">
+            <div className="group-cat-title">{cat.title} <span className="group-cat-count">{cat.items.length}</span></div>
+            <div className="group-shloka-list">
+              {cat.items.map((sh, idx) => (
+                <GroupShlokaCard
+                  key={sh.id}
+                  index={idx + 1}
+                  shloka={sh}
+                  groupId={group.id}
+                  onChange={(updated) => {
+                    const next = list.map((s) => (s.id === updated.id ? updated : s));
+                    setList(next);
+                    saveLocalGroup(group.id, next);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        ))
       )}
 
       <div className="section-eyebrow" style={{ marginTop: '1.5em' }}>Add a shloka</div>
@@ -229,6 +270,11 @@ export default function GroupView() {
             <label className="field"><span>Verse</span><input value={verse} onChange={(e) => setVerse(e.target.value)} placeholder="e.g. 47" /></label>
           </div>
 
+          <label className="field">
+            <span>Category / title <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Exam favourites, Week 1, Karma yoga" />
+          </label>
+
           <button className="ghost-btn" disabled={busy} onClick={handleFetch}>🌐 Fetch from web</button>
 
           <label className="field"><span>Sanskrit</span><textarea rows={3} value={sanskrit} onChange={(e) => setSanskrit(e.target.value)} /></label>
@@ -243,7 +289,7 @@ export default function GroupView() {
               className="ghost-btn"
               onClick={() => {
                 setSanskrit(''); setTranslit(''); setTranslation('');
-                setChapter(''); setVerse(''); setBook(''); setScripture('bg');
+                setChapter(''); setVerse(''); setBook(''); setScripture('bg'); setTitle('');
                 setMsg(null);
                 setAddOpen(false);
               }}

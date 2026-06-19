@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { SCRIPTURES } from '../data';
 import { addCustom, fetchGitaVerse, fetchSbVerse, fetchCcVerse, makeId } from '../customStore';
 import { getOrCreate, loadCards, newCard, saveCards } from '../srs';
@@ -10,8 +10,12 @@ type Mode = 'fetch' | 'manual';
 
 export default function AddShloka() {
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const initialScripture = (['bg', 'sb', 'cc'].includes(params.get('scripture') || '')
+    ? (params.get('scripture') as ScriptureId)
+    : 'bg');
   const [mode, setMode] = useState<Mode>('fetch');
-  const [scripture, setScripture] = useState<ScriptureId>('bg');
+  const [scripture, setScripture] = useState<ScriptureId>(initialScripture);
   const [book, setBook] = useState('');   // SB canto (1-12) or CC līlā (adi/madhya/antya)
   const [chapter, setChapter] = useState<string>('');
   const [verse, setVerse] = useState<string>('');

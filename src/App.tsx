@@ -16,6 +16,7 @@ import Profile from './screens/Profile';
 import Settings from './screens/Settings';
 import Streak from './screens/Streak';
 import Splash from './components/Splash';
+import { useAndroidBack } from './useAndroidBack';
 import { HomeLine, LotusLine, SearchLine, UserLine, FlameLine } from './icons';
 import { maybeNotifyDue } from './notify';
 
@@ -29,6 +30,7 @@ function applyTheme() {
 export default function App() {
   const loc = useLocation();
   useEffect(applyTheme, []);
+  useAndroidBack();
   useEffect(() => { maybeNotifyDue(); }, []);
 
   const onboarded = localStorage.getItem('shloka:onboarded') === '1';
