@@ -1,4 +1,4 @@
-export type ScriptureId = 'bg' | 'sb' | 'cc';
+export type ScriptureId = 'bg' | 'sb' | 'cc' | 'others';
 export type GroupId = 'nakula' | 'arjuna' | 'bhima' | 'yudhisthira';
 
 export interface Scripture {
@@ -29,8 +29,12 @@ export interface Shloka {
   addedBy?: string;
   addedAt?: number;
   studentNotes?: NoteEntry[];
-  /** Optional, group-only category label used to group verses on the group page. */
+  /** Optional category / tag label, searchable and used to group verses. */
   title?: string;
+  /** Optional word-by-word meanings or synonyms. */
+  meanings?: string;
+  /** Optional purport / commentary. */
+  purport?: string;
 }
 
 export interface CardState {

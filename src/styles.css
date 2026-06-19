@@ -543,6 +543,28 @@ input:focus, select:focus, textarea:focus {
   color: #FAEBC8;
 }
 
+/* Optional extra sections (meanings / purport) shown on a verse */
+.verse-extra {
+  margin: 0.8em 0;
+  padding: 0.9rem 1rem;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 18px);
+  box-shadow: var(--shadow-1, var(--shadow-2));
+}
+.verse-extra-label {
+  font-size: 0.66rem; font-weight: 800;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--saffron-deep);
+  margin-bottom: 0.5em;
+}
+.verse-extra-body p {
+  margin: 0 0 0.5em;
+  font-size: 0.96rem; line-height: 1.7;
+  color: var(--ink);
+}
+.verse-extra-body p:last-child { margin-bottom: 0; }
+
 /* Buttons */
 .primary-btn {
   display: inline-flex; align-items: center; justify-content: center;

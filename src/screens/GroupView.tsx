@@ -43,9 +43,13 @@ export default function GroupView() {
   const [sanskrit, setSanskrit] = useState('');
   const [translit, setTranslit] = useState('');
   const [translation, setTranslation] = useState('');
+  const [meanings, setMeanings] = useState('');
+  const [purport, setPurport] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+
+  const isOthers = scripture === 'others';
 
   useEffect(() => {
     if (!access) return; // don't fetch protected content without access
@@ -63,23 +67,31 @@ export default function GroupView() {
 
   const handleAdd = async () => {
     if (!group) return;
-    if (!chapter.trim() || !verse.trim() || !sanskrit.trim() || !translation.trim()) {
+    if (isOthers) {
+      if (!sanskrit.trim()) { setMsg('Please enter the shloka text.'); return; }
+    } else if (!chapter.trim() || !verse.trim() || !sanskrit.trim() || !translation.trim()) {
       setMsg('Please fill chapter, verse, sanskrit and translation.');
       return;
     }
     const bookSeg = book.trim();
     const refBook = bookSeg ? `${bookSeg}.` : '';
-    const id = `${scripture}-${bookSeg ? bookSeg + '-' : ''}${chapter}-${verse}-${Date.now().toString(36)}`;
+    const id = isOthers
+      ? `others-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+      : `${scripture}-${bookSeg ? bookSeg + '-' : ''}${chapter}-${verse}-${Date.now().toString(36)}`;
     const sh: Shloka = {
       id,
       scripture,
-      ref: `${scripture.toUpperCase()} ${refBook}${chapter}.${verse}`,
+      ref: isOthers
+        ? (title.trim() || 'Saved verse')
+        : `${scripture.toUpperCase()} ${refBook}${chapter}.${verse}`,
       chapter: Number(chapter) || 0,
       verse: Number(verse) || 0,
       sanskrit,
-      transliteration: formatTranslitFourLines(translit || translation),
+      transliteration: translit ? formatTranslitFourLines(translit) : (isOthers ? '' : formatTranslitFourLines(translation)),
       translation,
       title: title.trim() || undefined,
+      meanings: meanings.trim() || undefined,
+      purport: purport.trim() || undefined,
       groupId: group.id,
       addedBy: getNickname() || 'anon',
       addedAt: Date.now(),
@@ -95,7 +107,7 @@ export default function GroupView() {
       saveLocalGroup(group.id, next);
     }
     setBusy(false);
-    setSanskrit(''); setTranslit(''); setTranslation('');
+    setSanskrit(''); setTranslit(''); setTranslation(''); setMeanings(''); setPurport('');
     setChapter(''); setVerse(''); setBook(''); setTitle('');
     setMsg('Added!');
     setAddOpen(false);
@@ -302,12 +314,15 @@ export default function GroupView() {
       ) : (
         <div className="add-shloka-form">
           <div className="seg">
-            {(['bg', 'sb', 'cc'] as ScriptureId[]).map((s) => (
+            {(['bg', 'sb', 'cc', 'others'] as ScriptureId[]).map((s) => (
               <button key={s} className={`seg-btn ${scripture === s ? 'active' : ''}`} onClick={() => setScripture(s)}>
-                {s === 'bg' ? 'Gītā' : s === 'sb' ? 'Bhāgavatam' : 'Caitanya C.'}
+                {s === 'bg' ? 'Gītā' : s === 'sb' ? 'Bhāgavatam' : s === 'cc' ? 'Caitanya C.' : 'Others'}
               </button>
             ))}
           </div>
+          {isOthers && (
+            <p className="hint">Add any verse from any source. Only the shloka text is required.</p>
+          )}
           {scripture === 'sb' && (
             <label className="field">
               <span>Canto</span>
@@ -320,21 +335,27 @@ export default function GroupView() {
               <input value={book} onChange={(e) => setBook(e.target.value)} placeholder="adi, madhya, or antya" />
             </label>
           )}
-          <div className="field-row">
-            <label className="field"><span>Chapter</span><input value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. 2" /></label>
-            <label className="field"><span>Verse</span><input value={verse} onChange={(e) => setVerse(e.target.value)} placeholder="e.g. 47" /></label>
-          </div>
+          {!isOthers && (
+            <div className="field-row">
+              <label className="field"><span>Chapter</span><input value={chapter} onChange={(e) => setChapter(e.target.value)} placeholder="e.g. 2" /></label>
+              <label className="field"><span>Verse</span><input value={verse} onChange={(e) => setVerse(e.target.value)} placeholder="e.g. 47" /></label>
+            </div>
+          )}
 
           <label className="field">
             <span>Category / title <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Exam favourites, Week 1, Karma yoga" />
           </label>
 
-          <button className="ghost-btn" disabled={busy} onClick={handleFetch}>🌐 Fetch from web</button>
+          {!isOthers && (
+            <button className="ghost-btn" disabled={busy} onClick={handleFetch}>🌐 Fetch from web</button>
+          )}
 
           <label className="field"><span>Sanskrit</span><textarea rows={3} value={sanskrit} onChange={(e) => setSanskrit(e.target.value)} /></label>
-          <label className="field"><span>Transliteration</span><textarea rows={3} value={translit} onChange={(e) => setTranslit(e.target.value)} /></label>
-          <label className="field"><span>Translation</span><textarea rows={3} value={translation} onChange={(e) => setTranslation(e.target.value)} /></label>
+          <label className="field"><span>Transliteration <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span><textarea rows={3} value={translit} onChange={(e) => setTranslit(e.target.value)} /></label>
+          <label className="field"><span>Translation {isOthers && <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em>}</span><textarea rows={3} value={translation} onChange={(e) => setTranslation(e.target.value)} /></label>
+          <label className="field"><span>Meanings / word-by-word <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span><textarea rows={3} value={meanings} onChange={(e) => setMeanings(e.target.value)} /></label>
+          <label className="field"><span>Purport / commentary <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span><textarea rows={4} value={purport} onChange={(e) => setPurport(e.target.value)} /></label>
 
           <div className="btn-row">
             <button className="primary-btn" disabled={busy} onClick={handleAdd}>
@@ -343,7 +364,7 @@ export default function GroupView() {
             <button
               className="ghost-btn"
               onClick={() => {
-                setSanskrit(''); setTranslit(''); setTranslation('');
+                setSanskrit(''); setTranslit(''); setTranslation(''); setMeanings(''); setPurport('');
                 setChapter(''); setVerse(''); setBook(''); setScripture('bg'); setTitle('');
                 setMsg(null);
                 setAddOpen(false);

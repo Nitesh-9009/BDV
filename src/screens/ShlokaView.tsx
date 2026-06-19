@@ -41,22 +41,44 @@ export default function ShlokaView() {
       <AudioPlayer shlokaId={sh.id} sanskrit={sh.sanskrit} transliteration={sh.transliteration} />
 
       <div className="toggle-row">
-        <button onClick={() => setShowTrans((v) => !v)}>
-          {showTrans ? 'Hide' : 'Show'} transliteration
-        </button>
-        <button onClick={() => setShowTranslation((v) => !v)}>
-          {showTranslation ? 'Hide' : 'Show'} translation
-        </button>
+        {sh.transliteration && (
+          <button onClick={() => setShowTrans((v) => !v)}>
+            {showTrans ? 'Hide' : 'Show'} transliteration
+          </button>
+        )}
+        {sh.translation && (
+          <button onClick={() => setShowTranslation((v) => !v)}>
+            {showTranslation ? 'Hide' : 'Show'} translation
+          </button>
+        )}
       </div>
 
-      {showTrans && (
+      {showTrans && sh.transliteration && (
         <section className="verse-block translit">
           {translit4.split('\n').map((line, i) => <div key={i}>{line}</div>)}
         </section>
       )}
 
-      {showTranslation && (
+      {showTranslation && sh.translation && (
         <section className="verse-block translation">{sh.translation}</section>
+      )}
+
+      {sh.meanings && (
+        <section className="verse-extra">
+          <div className="verse-extra-label">Meanings</div>
+          <div className="verse-extra-body">
+            {sh.meanings.split('\n').map((line, i) => <p key={i}>{line}</p>)}
+          </div>
+        </section>
+      )}
+
+      {sh.purport && (
+        <section className="verse-extra">
+          <div className="verse-extra-label">Purport</div>
+          <div className="verse-extra-body">
+            {sh.purport.split('\n').map((line, i) => <p key={i}>{line}</p>)}
+          </div>
+        </section>
       )}
 
       {card && (

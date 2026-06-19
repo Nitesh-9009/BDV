@@ -2,12 +2,13 @@ import { Link, useParams } from 'react-router-dom';
 import { getScripture, getShlokasByScripture } from '../data';
 import { useLiveCards } from '../useCards';
 import { useMemo } from 'react';
-import { BookIcon, LotusIcon, QuillIcon, PlusIcon } from '../icons';
+import { BookIcon, BookLine, LotusIcon, QuillIcon, PlusIcon } from '../icons';
 
 const THEME: Record<string, { bg: string; ink: string; Icon: any }> = {
   bg: { bg: 'var(--pink)',   ink: 'var(--pink-ink)',   Icon: LotusIcon },
   sb: { bg: 'var(--yellow)', ink: 'var(--yellow-ink)', Icon: BookIcon  },
-  cc: { bg: 'var(--sky)',    ink: 'var(--sky-ink)',    Icon: QuillIcon }
+  cc: { bg: 'var(--sky)',    ink: 'var(--sky-ink)',    Icon: QuillIcon },
+  others: { bg: 'var(--mint, #DEEDDC)', ink: 'var(--mint-ink, #3F6F49)', Icon: BookLine }
 };
 
 export default function ScriptureList() {
@@ -50,7 +51,7 @@ export default function ScriptureList() {
                     {sh.ref}
                     {sh.title && <span className="row-tag">{sh.title}</span>}
                   </span>
-                  <span className="preview">{sh.transliteration.split('\n')[0]}</span>
+                  <span className="preview">{(sh.transliteration || sh.sanskrit || '').split('\n')[0]}</span>
                   {learning && (
                     <span className="row-progress" title={`${days}/3 days`}>
                       <span style={{ width: `${(days / 3) * 100}%` }} />

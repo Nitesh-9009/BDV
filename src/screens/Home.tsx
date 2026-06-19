@@ -13,7 +13,8 @@ import {
 const SCRIPTURE_THEME: Record<string, { tint: string; Icon: any }> = {
   bg: { tint: 'tint-saffron', Icon: LotusIcon },
   sb: { tint: 'tint-gold',    Icon: BookIcon },
-  cc: { tint: 'tint-rose',    Icon: QuillIcon }
+  cc: { tint: 'tint-rose',    Icon: QuillIcon },
+  others: { tint: 'tint-mint', Icon: BookLine }
 };
 
 function pickFeatured(): Shloka {

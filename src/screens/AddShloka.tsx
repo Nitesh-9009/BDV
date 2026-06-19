@@ -11,7 +11,7 @@ type Mode = 'fetch' | 'manual';
 export default function AddShloka() {
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const initialScripture = (['bg', 'sb', 'cc'].includes(params.get('scripture') || '')
+  const initialScripture = (['bg', 'sb', 'cc', 'others'].includes(params.get('scripture') || '')
     ? (params.get('scripture') as ScriptureId)
     : 'bg');
   const [mode, setMode] = useState<Mode>('fetch');
@@ -23,9 +23,15 @@ export default function AddShloka() {
   const [sanskrit, setSanskrit] = useState('');
   const [transliteration, setTransliteration] = useState('');
   const [translation, setTranslation] = useState('');
+  const [meanings, setMeanings] = useState('');
+  const [purport, setPurport] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [fetched, setFetched] = useState(false); // true once a successful fetch is shown
+
+  // "Others" is a free-form bucket: only the verse text is required, and
+  // it is always entered manually (no web fetch / chapter-verse rules).
+  const isOthers = scripture === 'others';
 
   // Whenever any "what to fetch" input changes, invalidate the previous
   // preview so the Fetch button reappears and the user isn't looking at
@@ -81,10 +87,35 @@ export default function AddShloka() {
 
   function save() {
     setMsg(null);
+    if (!sanskrit.trim()) { setMsg('The shloka text is required.'); return; }
+
+    if (isOthers) {
+      const id = `others.${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 6)}.user`;
+      const sh: Shloka = {
+        id,
+        scripture: 'others',
+        ref: title.trim() || 'Saved verse',
+        chapter: 0,
+        verse: 0,
+        sanskrit: sanskrit.trim(),
+        transliteration: transliteration.trim() ? formatTranslitFourLines(transliteration.trim()) : '',
+        translation: translation.trim(),
+        title: title.trim() || undefined,
+        meanings: meanings.trim() || undefined,
+        purport: purport.trim() || undefined
+      };
+      addCustom(sh);
+      const cards = loadCards();
+      if (!cards[id]) cards[id] = newCard(id);
+      else cards[id] = getOrCreate(cards, id);
+      saveCards(cards);
+      nav(`/v/${id}`);
+      return;
+    }
+
     const ch = parseInt(chapter, 10);
     const vs = parseInt(verse, 10);
     if (!ch || !vs) { setMsg('Enter chapter and verse numbers.'); return; }
-    if (!sanskrit.trim()) { setMsg('Sanskrit text is required.'); return; }
 
     const refPrefix = scripture === 'bg' ? 'BG' : scripture === 'sb' ? 'SB' : 'CC';
     const bookSeg = book.trim();
@@ -99,7 +130,9 @@ export default function AddShloka() {
       sanskrit: sanskrit.trim(),
       transliteration: formatTranslitFourLines(transliteration.trim() || translation.trim()),
       translation: translation.trim(),
-      title: title.trim() || undefined
+      title: title.trim() || undefined,
+      meanings: meanings.trim() || undefined,
+      purport: purport.trim() || undefined
     };
     addCustom(sh);
 
@@ -118,23 +151,37 @@ export default function AddShloka() {
       <h1 className="screen-title">Add a shloka</h1>
       <p className="screen-sub">Add any verse for revision. It will appear in the library and the daily revision queue alongside the built-in shlokas.</p>
 
-      <div className="seg">
-        <button className={'seg-btn' + (mode === 'fetch' ? ' active' : '')} onClick={() => setMode('fetch')}>
-          🌐 Fetch from web
-        </button>
-        <button className={'seg-btn' + (mode === 'manual' ? ' active' : '')} onClick={() => setMode('manual')}>
-          ✍️ Manual
-        </button>
-      </div>
+      {!isOthers && (
+        <div className="seg">
+          <button className={'seg-btn' + (mode === 'fetch' ? ' active' : '')} onClick={() => setMode('fetch')}>
+            🌐 Fetch from web
+          </button>
+          <button className={'seg-btn' + (mode === 'manual' ? ' active' : '')} onClick={() => setMode('manual')}>
+            ✍️ Manual
+          </button>
+        </div>
+      )}
 
       <label className="field">
         <span>Scripture</span>
-        <select value={scripture} onChange={(e) => { setScripture(e.target.value as ScriptureId); setBook(''); clearPreview(); }}>
+        <select value={scripture} onChange={(e) => {
+          const next = e.target.value as ScriptureId;
+          setScripture(next);
+          setBook('');
+          if (next === 'others') setMode('manual');
+          clearPreview();
+        }}>
           {SCRIPTURES.map((s) => (
             <option key={s.id} value={s.id}>{s.name}</option>
           ))}
         </select>
       </label>
+
+      {isOthers && (
+        <p className="hint">
+          Add any verse from any source. Only the shloka text is required — translation, meanings, purport and title are optional.
+        </p>
+      )}
 
       {scripture === 'sb' && (
         <label className="field">
@@ -154,16 +201,18 @@ export default function AddShloka() {
         </label>
       )}
 
-      <div className="field-row">
-        <label className="field">
-          <span>Chapter</span>
-          <input type="number" inputMode="numeric" min={1} value={chapter} onChange={(e) => { setChapter(e.target.value); clearPreview(); }} />
-        </label>
-        <label className="field">
-          <span>Verse</span>
-          <input type="number" inputMode="numeric" min={1} value={verse} onChange={(e) => { setVerse(e.target.value); clearPreview(); }} />
-        </label>
-      </div>
+      {!isOthers && (
+        <div className="field-row">
+          <label className="field">
+            <span>Chapter</span>
+            <input type="number" inputMode="numeric" min={1} value={chapter} onChange={(e) => { setChapter(e.target.value); clearPreview(); }} />
+          </label>
+          <label className="field">
+            <span>Verse</span>
+            <input type="number" inputMode="numeric" min={1} value={verse} onChange={(e) => { setVerse(e.target.value); clearPreview(); }} />
+          </label>
+        </div>
+      )}
 
       <label className="field">
         <span>Title / tag <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span>
@@ -174,7 +223,7 @@ export default function AddShloka() {
         />
       </label>
 
-      {mode === 'fetch' && (
+      {!isOthers && mode === 'fetch' && (
         <>
           <p className="hint">
             Fetches from <a href="https://vedabase.io" target="_blank" rel="noreferrer">vedabase.io</a> via a CORS relay.
@@ -215,7 +264,7 @@ export default function AddShloka() {
         </>
       )}
 
-      {mode === 'manual' && (
+      {(isOthers || mode === 'manual') && (
         <>
           <label className="field">
             <span>Sanskrit / Original</span>
@@ -227,7 +276,7 @@ export default function AddShloka() {
             />
           </label>
           <label className="field">
-            <span>Transliteration (IAST)</span>
+            <span>Transliteration (IAST) <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span>
             <textarea
               rows={4}
               value={transliteration}
@@ -236,7 +285,7 @@ export default function AddShloka() {
             />
           </label>
           <label className="field">
-            <span>Translation</span>
+            <span>Translation <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span>
             <textarea
               rows={3}
               value={translation}
@@ -244,9 +293,29 @@ export default function AddShloka() {
               placeholder="You have a right to perform your prescribed duty..."
             />
           </label>
+          <label className="field">
+            <span>Meanings / word-by-word <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span>
+            <textarea
+              rows={3}
+              value={meanings}
+              onChange={(e) => setMeanings(e.target.value)}
+              placeholder="karmaṇi — in duties; eva — certainly; adhikāraḥ — right..."
+            />
+          </label>
+          <label className="field">
+            <span>Purport / commentary <em style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional)</em></span>
+            <textarea
+              rows={4}
+              value={purport}
+              onChange={(e) => setPurport(e.target.value)}
+              placeholder="Notes, explanation or purport for this verse…"
+            />
+          </label>
           <div className="btn-row">
             <button className="primary-btn" onClick={save} disabled={busy}>Save shloka</button>
-            <button className="ghost-btn" onClick={() => setMode('fetch')} type="button">Back to fetch</button>
+            {!isOthers && (
+              <button className="ghost-btn" onClick={() => setMode('fetch')} type="button">Back to fetch</button>
+            )}
           </div>
         </>
       )}

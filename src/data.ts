@@ -18,6 +18,12 @@ export const SCRIPTURES: Scripture[] = [
     name: 'Caitanya Caritāmṛta',
     shortName: 'Caitanya C.',
     description: 'The life and teachings of Śrī Caitanya Mahāprabhu, by Kṛṣṇadāsa Kavirāja.'
+  },
+  {
+    id: 'others',
+    name: 'Others',
+    shortName: 'Others',
+    description: 'Your own verses from any scripture — added manually with optional meaning, purport and title.'
   }
 ];
 
@@ -274,6 +280,8 @@ export function searchShlokas(q: string): Shloka[] {
     (s.title || '').toLowerCase().includes(needle) ||
     (s.sanskrit || '').toLowerCase().includes(needle) ||
     (s.transliteration || '').toLowerCase().includes(needle) ||
-    (s.translation || '').toLowerCase().includes(needle)
+    (s.translation || '').toLowerCase().includes(needle) ||
+    (s.meanings || '').toLowerCase().includes(needle) ||
+    (s.purport || '').toLowerCase().includes(needle)
   ).slice(0, 100);
 }
