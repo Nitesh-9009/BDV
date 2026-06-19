@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Shloka — Memorise & Revise',
-        short_name: 'Shloka',
+        name: 'Shloka app',
+        short_name: 'Shloka app',
         description:
           'Memorise and revise shlokas from Bhagavad Gita, Chaitanya Charitamrita, and Srimad Bhagavatam.',
         theme_color: '#F08A3E',

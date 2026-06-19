@@ -50,7 +50,7 @@ export default function App() {
         <header className="app-header">
           <NavLink to="/" className="brand">
             <span className="om">ॐ</span>
-            <span>Shloka</span>
+            <span>Shloka app</span>
           </NavLink>
           <NavLink to="/streak" className="streak-chip" aria-label="Streak">
             <FlameLine size={16} /> <StreakNumber />
