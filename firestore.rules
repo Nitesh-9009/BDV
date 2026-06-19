@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// Firestore security rules for the Shloka app.
+//
+// Data model:
+//   groups/{groupId}/shlokas/{shlokaId}
+//
+// These rules allow the app to read and write group shlokas + notes, but
+// only into the known group buckets, and only with sane-looking data.
+// There is no Firebase Auth in this app (access is gated by a shared
+// password in the client), so we keep writes open but constrained.
+//
+// HOW TO DEPLOY:
+//   Firebase Console -> Build -> Firestore Database -> Rules tab
+//   -> paste this whole file -> Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only these four group ids are valid.
+    function validGroup(groupId) {
+      return groupId in ['yudhisthira', 'bhima', 'arjuna', 'nakula'];
+    }
+
+    match /groups/{groupId}/shlokas/{shlokaId} {
+      // Anyone running the app can read a group's verses.
+      allow read: if validGroup(groupId);
+
+      // Allow create/update only for valid groups, with required fields
+      // present and reasonable sizes (basic abuse protection).
+      allow create, update: if validGroup(groupId)
+        && request.resource.data.id is string
+        && request.resource.data.sanskrit is string
+        && request.resource.data.sanskrit.size() < 4000
+        && request.resource.data.translation is string
+        && request.resource.data.translation.size() < 4000;
+
+      // Allow deletes (e.g. removing a wrongly-added verse) for valid groups.
+      allow delete: if validGroup(groupId);
+    }
+  }
+}
