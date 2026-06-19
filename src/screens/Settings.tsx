@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getNickname, setNickname } from '../groups';
+import { requestReminderPermission } from '../notify';
 import ProgressIO from '../components/ProgressIO';
 import { BellLine, ChevronRight, DownloadLine, GlobeLine, InfoLine, MoonLine, UserLine } from '../icons';
 
@@ -13,6 +14,7 @@ export default function Settings() {
     (localStorage.getItem(THEME_KEY) as any) || 'auto'
   );
   const [notif, setNotif] = useState(localStorage.getItem(NOTIF_KEY) === '1');
+  const [notifMsg, setNotifMsg] = useState<string | null>(null);
 
   useEffect(() => {
     localStorage.setItem(THEME_KEY, theme);
@@ -21,6 +23,25 @@ export default function Settings() {
     if (theme === 'dark') root.classList.add('dark');
     if (theme === 'light') root.classList.add('light');
   }, [theme]);
+
+  async function toggleNotif() {
+    if (notif) {
+      setNotif(false);
+      localStorage.setItem(NOTIF_KEY, '0');
+      setNotifMsg(null);
+      return;
+    }
+    const perm = await requestReminderPermission();
+    if (perm === 'granted') {
+      setNotif(true);
+      localStorage.setItem(NOTIF_KEY, '1');
+      setNotifMsg('Reminders on. We’ll nudge you when verses are due.');
+    } else if (perm === 'unsupported') {
+      setNotifMsg('This device doesn’t support notifications.');
+    } else {
+      setNotifMsg('Notifications are blocked. Enable them in your browser settings to turn this on.');
+    }
+  }
 
   return (
     <div className="screen">
@@ -66,12 +87,12 @@ export default function Settings() {
       <div className="settings-list">
         <button
           className="settings-row"
-          onClick={() => { const v = !notif; setNotif(v); localStorage.setItem(NOTIF_KEY, v ? '1' : '0'); }}
+          onClick={toggleNotif}
         >
           <div className="sr-ico"><BellLine size={20} /></div>
           <div className="sr-text">
             <div className="sr-title">Daily reminder</div>
-            <div className="sr-sub">A gentle nudge each evening</div>
+            <div className="sr-sub">A nudge when verses are due</div>
           </div>
           <span className={'switch' + (notif ? ' on' : '')} />
         </button>
@@ -84,6 +105,7 @@ export default function Settings() {
           <ChevronRight size={18} />
         </Link>
       </div>
+      {notifMsg && <p className="hint" style={{ margin: '-0.4em 0.2em 0' }}>{notifMsg}</p>}
 
       <div className="section-eyebrow">Data</div>
       <div style={{

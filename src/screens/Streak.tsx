@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useMemo } from 'react';
-import { loadCards, todayKey } from '../srs';
+import { todayKey } from '../srs';
+import { useLiveCards } from '../useCards';
 
 function buildWeek(cards: Record<string, { successDays: string[] }>) {
   const days = new Set<string>();
@@ -42,7 +43,7 @@ const QUOTES = [
 ];
 
 export default function Streak() {
-  const cards = useMemo(loadCards, []);
+  const cards = useLiveCards();
   const streak = streakFor(cards);
   const week = buildWeek(cards);
   const totalDays = useMemo(() => {

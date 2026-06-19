@@ -16,6 +16,7 @@ export default function Search() {
         <span className="search-ico"><SearchLine size={20} /></span>
         <input
           autoFocus
+          aria-label="Search verses"
           placeholder='Try "karma", "BG 2.47", "Hari", or paste a word…'
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -25,14 +26,14 @@ export default function Search() {
       {q.trim() === '' ? (
         <p className="empty-state">Start typing to search.</p>
       ) : results.length === 0 ? (
-        <p className="empty-state">No matches.</p>
+        <p className="empty-state">No verses match “{q.trim()}”.<br/>Try a reference like “BG 2.47” or a keyword.</p>
       ) : (
         <ul className="shloka-list">
           {results.map((sh) => (
             <li key={sh.id}>
               <Link to={`/v/${sh.id}`} className="shloka-row">
                 <span className="ref">{sh.ref}</span>
-                <span className="preview">{sh.transliteration.split('\n')[0]}</span>
+                <span className="preview">{(sh.transliteration || sh.sanskrit || '').split('\n')[0]}</span>
               </Link>
             </li>
           ))}

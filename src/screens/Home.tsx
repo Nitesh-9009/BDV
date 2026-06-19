@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { SCRIPTURES, getAllShlokas, getShlokasByScripture } from '../data';
-import { dueCount, loadCards, memorisedIds } from '../srs';
+import { dueCount, memorisedIds } from '../srs';
+import { useLiveCards } from '../useCards';
 import { getNickname } from '../groups';
 import type { Shloka } from '../types';
 import {
@@ -32,14 +33,7 @@ function greeting(): string {
 }
 
 export default function Home() {
-  const [, force] = useState(0);
-  useEffect(() => {
-    const onFocus = () => force((x) => x + 1);
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, []);
-
-  const cards = useMemo(loadCards, []);
+  const cards = useLiveCards();
   const allIds = useMemo(() => getAllShlokas().map((s) => s.id), []);
   const totalDue = dueCount(cards, allIds);
   const memCount = memorisedIds(cards).length;

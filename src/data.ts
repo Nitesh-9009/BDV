@@ -241,7 +241,15 @@ import { loadCustom } from './customStore';
 import { loadAllLocalGroups } from './groups';
 
 function allShlokas(): Shloka[] {
-  return [...SHLOKAS, ...loadCustom(), ...loadAllLocalGroups()];
+  // Built-ins first so they always win if a custom/group verse reuses an id.
+  const seen = new Set<string>();
+  const out: Shloka[] = [];
+  for (const s of [...SHLOKAS, ...loadCustom(), ...loadAllLocalGroups()]) {
+    if (!s || !s.id || seen.has(s.id)) continue;
+    seen.add(s.id);
+    out.push(s);
+  }
+  return out;
 }
 
 export function getShlokasByScripture(id: string): Shloka[] {
@@ -262,9 +270,9 @@ export function searchShlokas(q: string): Shloka[] {
   const needle = q.trim().toLowerCase();
   if (!needle) return [];
   return allShlokas().filter((s) =>
-    s.ref.toLowerCase().includes(needle) ||
-    s.sanskrit.toLowerCase().includes(needle) ||
-    s.transliteration.toLowerCase().includes(needle) ||
-    s.translation.toLowerCase().includes(needle)
+    (s.ref || '').toLowerCase().includes(needle) ||
+    (s.sanskrit || '').toLowerCase().includes(needle) ||
+    (s.transliteration || '').toLowerCase().includes(needle) ||
+    (s.translation || '').toLowerCase().includes(needle)
   ).slice(0, 100);
 }

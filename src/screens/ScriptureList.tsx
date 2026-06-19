@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { getScripture, getShlokasByScripture } from '../data';
-import { loadCards } from '../srs';
+import { useLiveCards } from '../useCards';
 import { useMemo } from 'react';
 import { BookIcon, LotusIcon, QuillIcon } from '../icons';
 
@@ -14,7 +14,7 @@ export default function ScriptureList() {
   const { scriptureId = '' } = useParams();
   const scripture = getScripture(scriptureId);
   const shlokas = useMemo(() => getShlokasByScripture(scriptureId), [scriptureId]);
-  const cards = useMemo(loadCards, []);
+  const cards = useLiveCards();
 
   if (!scripture) return <p className="screen">Not found.</p>;
   const t = THEME[scriptureId];

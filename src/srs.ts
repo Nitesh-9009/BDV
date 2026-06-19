@@ -42,6 +42,7 @@ function migrateFromV1(): Record<string, CardState> {
       out[id] = { ...newCard(id), ...parsed[id], successDays: [], memorised: false };
     }
     saveCards(out);
+    localStorage.removeItem('shloka-app:cards:v1');
     return out;
   } catch { return {}; }
 }
@@ -62,6 +63,10 @@ export function review(card: CardState, grade: Grade, now = Date.now()): CardSta
     lapses += 1;
     intervalDays = 0;
     ease = Math.max(1.3, ease - 0.2);
+    // A verse you just blanked on shouldn't stay in the "Memorised" pile —
+    // resurface it for review. successDays is kept, so a single good recall
+    // re-confirms it rather than forcing the whole 3-day streak again.
+    memorised = false;
   } else {
     if (reps === 0) intervalDays = grade === 1 ? 1 : grade === 2 ? 2 : 4;
     else if (reps === 1) intervalDays = grade === 1 ? 3 : grade === 2 ? 6 : 9;

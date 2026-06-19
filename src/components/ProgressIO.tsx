@@ -1,4 +1,4 @@
-import { loadCards, saveCards } from '../srs';
+import { loadCards, newCard, saveCards } from '../srs';
 import type { CardState } from '../types';
 import { useRef, useState } from 'react';
 
@@ -22,17 +22,33 @@ export default function ProgressIO() {
   async function importProgress(file: File) {
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as Record<string, CardState>;
-      // basic shape check
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Not a valid progress file.');
+      }
+      // Validate and normalise every card so a malformed file can't corrupt
+      // existing progress (missing fields are filled from a fresh card).
+      const clean: Record<string, CardState> = {};
       for (const k of Object.keys(parsed)) {
-        const c = parsed[k];
+        const c = parsed[k] as Partial<CardState>;
+        if (!c || typeof c !== 'object') continue;
         if (typeof c.ease !== 'number' || typeof c.due !== 'number') {
           throw new Error('Invalid file format.');
         }
+        clean[k] = {
+          ...newCard(k),
+          ...c,
+          id: k,
+          successDays: Array.isArray(c.successDays) ? c.successDays : [],
+          memorised: c.memorised === true,
+        };
       }
-      const merged = { ...loadCards(), ...parsed };
+      if (Object.keys(clean).length === 0) {
+        throw new Error('No cards found in file.');
+      }
+      const merged = { ...loadCards(), ...clean };
       saveCards(merged);
-      setMsg(`Imported ${Object.keys(parsed).length} cards.`);
+      setMsg(`Imported ${Object.keys(clean).length} cards.`);
     } catch (e) {
       setMsg('Import failed: ' + (e as Error).message);
     }

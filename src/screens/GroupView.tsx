@@ -239,7 +239,17 @@ export default function GroupView() {
             <button className="primary-btn" disabled={busy} onClick={handleAdd}>
               <PlusIcon size={20} /> Add to {group.name}
             </button>
-            <button className="ghost-btn" onClick={() => setAddOpen(false)}>Cancel</button>
+            <button
+              className="ghost-btn"
+              onClick={() => {
+                setSanskrit(''); setTranslit(''); setTranslation('');
+                setChapter(''); setVerse(''); setBook(''); setScripture('bg');
+                setMsg(null);
+                setAddOpen(false);
+              }}
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}

@@ -19,14 +19,22 @@ export default function Revise() {
   const initial = useMemo(buildQueue, []);
   const [queue, setQueue] = useState<Shloka[]>(initial);
   const [reveal, setReveal] = useState(false);
+  const [done, setDone] = useState(0); // verses reviewed this session
 
   if (queue.length === 0) {
     return (
       <div className="screen">
         <h1 className="screen-title">Revise</h1>
-        <p className="empty-state">
-          Nothing due right now. Open a shloka and tap <em>Add to revision</em> to start.
-        </p>
+        {done > 0 ? (
+          <p className="empty-state">
+            🎉 All caught up! You revised <strong>{done}</strong> {done === 1 ? 'verse' : 'verses'} today.
+            <br />Come back tomorrow to keep your streak going.
+          </p>
+        ) : (
+          <p className="empty-state">
+            Nothing due right now. Open a shloka and tap <em>Add to revision</em> to start.
+          </p>
+        )}
         <Link to="/" className="primary-btn">Go to library →</Link>
       </div>
     );
@@ -44,6 +52,7 @@ export default function Revise() {
     cs[sh.id] = updated;
     saveCards(cs);
     setReveal(false);
+    setDone((n) => n + 1);
     setQueue((q) => q.slice(1));
   }
 

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useMemo } from 'react';
-import { dueCount, loadCards, memorisedIds, todayKey } from '../srs';
+import { dueCount, memorisedIds, todayKey } from '../srs';
+import { useLiveCards } from '../useCards';
 import { getAllShlokas } from '../data';
 import { getNickname } from '../groups';
 import { ChevronRight, CogLine, FlameLine, HeartLine, InfoLine, ShareLine } from '../icons';
@@ -27,7 +28,7 @@ function computeStreak(cards: Record<string, { successDays: string[] }>): number
 
 export default function Profile() {
   const nick = getNickname();
-  const cards = useMemo(loadCards, []);
+  const cards = useLiveCards();
   const allIds = useMemo(() => getAllShlokas().map((s) => s.id), []);
   const due = dueCount(cards, allIds);
   const memCount = memorisedIds(cards).length;

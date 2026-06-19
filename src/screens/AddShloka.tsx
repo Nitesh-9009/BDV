@@ -176,9 +176,19 @@ export default function AddShloka() {
           ) : (
             <>
               <div className="preview-card">
-                {sanskrit && <div className="preview-sanskrit">{sanskrit}</div>}
-                {transliteration && <div className="preview-translit">{transliteration}</div>}
-                {translation && <div className="preview-translation">{translation}</div>}
+                {sanskrit && (
+                  <section className="verse-block sanskrit">
+                    {sanskrit.split('\n').map((line, i) => <div key={i}>{line}</div>)}
+                  </section>
+                )}
+                {transliteration && (
+                  <section className="verse-block translit">
+                    {formatTranslitFourLines(transliteration).split('\n').map((line, i) => <div key={i}>{line}</div>)}
+                  </section>
+                )}
+                {translation && (
+                  <section className="verse-block translation">{translation}</section>
+                )}
               </div>
               <div className="btn-row">
                 <button className="primary-btn" onClick={save} disabled={busy}>Save shloka</button>

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useMemo } from 'react';
 import { getShloka } from '../data';
-import { loadCards, memorisedIds } from '../srs';
+import { memorisedIds } from '../srs';
+import { useLiveCards } from '../useCards';
 
 export default function Memorised() {
-  const cards = useMemo(loadCards, []);
+  const cards = useLiveCards();
   const ids = useMemo(() => memorisedIds(cards), [cards]);
   const list = ids.map(getShloka).filter(Boolean);
 
