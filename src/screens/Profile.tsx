@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { dueCount, memorisedIds, todayKey } from '../srs';
 import { useLiveCards } from '../useCards';
 import { getAllShlokas } from '../data';
-import { GROUPS, getNickname } from '../groups';
+import { getGroup, getNickname } from '../groups';
 import { getSession, logout } from '../auth';
 import { ChevronRight, CogLine, FlameLine, HeartLine, InfoLine, ShareLine } from '../icons';
 
@@ -40,7 +40,7 @@ export default function Profile() {
   const session = getSession();
   const isAdmin = session?.role === 'admin';
   const myGroup = session && session.role === 'member'
-    ? GROUPS.find((g) => g.id === session.groups[0])
+    ? getGroup(session.groups[0])
     : null;
 
   const doLogout = () => {

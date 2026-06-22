@@ -1,49 +1,66 @@
 import type { GroupId, NoteEntry, Shloka } from './types';
 
-export const GROUPS: { id: GroupId; name: string; emoji: string; color: string; tagline: string }[] = [
-  { id: 'yudhisthira', name: 'Dharma Group',  emoji: '☸',  color: '#fbbf24', tagline: 'Memorise together' },
-  { id: 'arjuna',      name: 'Bhakti Group',  emoji: '🏹', color: '#a78bfa', tagline: 'Memorise together' },
-  { id: 'nakula',      name: 'Seva Group',    emoji: '🐎', color: '#22d3ee', tagline: 'Memorise together' },
-  { id: 'bhima',       name: 'Gyaan Group',   emoji: '⚔',  color: '#f97316', tagline: 'Memorise together' },
-  { id: 'sahadeva',    name: 'Sadhana Group', emoji: '🪕', color: '#34d399', tagline: 'Memorise together' }
+export interface GroupMeta {
+  id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  passcodeHash: string; // SHA-256 hex of the join passcode
+  createdAt: number;
+}
+
+// Visual palette assigned to groups in order of creation.
+const PALETTE: { emoji: string; color: string }[] = [
+  { emoji: '📿', color: 'var(--teal)' },
+  { emoji: '🏹', color: 'var(--lilac)' },
+  { emoji: '🪔', color: 'var(--yellow)' },
+  { emoji: '🌸', color: 'var(--peach)' },
+  { emoji: '🪕', color: 'var(--mint, #DEEDDC)' },
+  { emoji: '☸', color: 'var(--sky)' },
 ];
 
-const LOCAL_KEY = (g: GroupId) => `shloka-app:group:${g}:v1`;
+// Built-in groups that ship with the app. Their passcode hashes are compiled
+// in, so they work on every device without any Firestore round-trip.
+//   Shloka group -> passcode: shloka-2026
+//   Arjuna group -> passcode: arjuna-2026
+const DEFAULT_GROUPS: GroupMeta[] = [
+  { id: 'shloka', name: 'Shloka group', emoji: '📿', color: 'var(--teal)',  passcodeHash: '00fbf4fc88eb62a3af1404dae7e3bc49e6a8b244b43e5285dc50dfb72287a048', createdAt: 0 },
+  { id: 'arjuna', name: 'Arjuna group', emoji: '🏹', color: 'var(--lilac)', passcodeHash: '901b5561aa56c635f26f2df74157cd92e63458b51e8904cad10caa1b401275ad', createdAt: 0 },
+];
+
+const GROUPS_KEY = 'shloka-app:groupsMeta:v1';
 const MEMBER_KEY = 'shloka-app:groupMember:v1';
 const ACCESS_KEY = 'shloka-app:groupAccess:v1';
+const LOCAL_KEY = (g: GroupId) => `shloka-app:group:${g}:v1`;
 
-// SHA-256 hashes of the per-group join passwords.
-// Plaintext (share these with students out-of-band; do NOT commit them):
-//   Year '24 (yudhisthira) -> dharma-24-gita
-//   Year '25 (arjuna)      -> focus-25-gita
-//   Shloka group (nakula)  -> shloka-group-2026
-// Rotating a password = compute new SHA-256 hex and replace the value below.
-const GROUP_PASSWORD_HASHES: Partial<Record<GroupId, string>> = {
-  yudhisthira: 'de016839a41b44c8b734bbed9e28598445929e216871748b870cf3482a87767d',
-  arjuna:      '8bd1aca144fd641ce7214986c57e48471477fb9f6cb90e5a08c4ff5151c680d9',
-  nakula:      '4f0ea346ebb8851cd01d5ba86fc36458442f9f2261b37c67f6e8dcac61d40036'
-};
-
-function loadAccess(): GroupId[] {
+// Admin-created groups cached locally (mirrors Firestore `appGroups`).
+function loadGroupsCache(): GroupMeta[] {
   try {
-    const raw = localStorage.getItem(ACCESS_KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
+    const raw = localStorage.getItem(GROUPS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? arr : [];
   } catch { return []; }
 }
-function saveAccess(list: GroupId[]) {
-  localStorage.setItem(ACCESS_KEY, JSON.stringify(Array.from(new Set(list))));
+function saveGroupsCache(list: GroupMeta[]) {
+  // Never persist the built-in defaults; they live in code.
+  const extras = list.filter((g) => !DEFAULT_GROUPS.some((d) => d.id === g.id));
+  localStorage.setItem(GROUPS_KEY, JSON.stringify(extras));
 }
 
-export function hasGroupAccess(g: GroupId): boolean {
-  // Groups without a password are open to everyone.
-  if (!GROUP_PASSWORD_HASHES[g]) return true;
-  return loadAccess().includes(g);
+/** All groups known to this device (built-ins + admin-created). */
+export function getGroups(): GroupMeta[] {
+  const byId = new Map<string, GroupMeta>();
+  for (const g of DEFAULT_GROUPS) byId.set(g.id, g);
+  for (const g of loadGroupsCache()) byId.set(g.id, g);
+  return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt);
 }
 
-export function groupRequiresPassword(g: GroupId): boolean {
-  return !!GROUP_PASSWORD_HASHES[g];
+export function getGroup(id: GroupId): GroupMeta | undefined {
+  return getGroups().find((g) => g.id === id);
+}
+
+function slug(name: string): string {
+  return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'group';
 }
 
 async function sha256Hex(s: string): Promise<string> {
@@ -54,20 +71,78 @@ async function sha256Hex(s: string): Promise<string> {
     .join('');
 }
 
-/** Returns true on success and persists access for this device. */
-export async function verifyGroupPassword(g: GroupId, password: string): Promise<boolean> {
-  const expected = GROUP_PASSWORD_HASHES[g];
-  if (!expected) return true; // no password required
-  const got = await sha256Hex(password.trim());
-  if (got === expected) {
-    saveAccess([...loadAccess(), g]);
-    return true;
-  }
-  return false;
+/** Admin action: create a new group from a name + join passcode. */
+export async function createGroup(name: string, passcode: string): Promise<GroupMeta> {
+  const id = `${slug(name)}-${Math.random().toString(36).slice(2, 6)}`;
+  const passcodeHash = await sha256Hex(passcode.trim());
+  const pick = PALETTE[getGroups().length % PALETTE.length];
+  const meta: GroupMeta = {
+    id, name: name.trim(), emoji: pick.emoji, color: pick.color, passcodeHash, createdAt: Date.now(),
+  };
+  saveGroupsCache([...loadGroupsCache(), meta]);
+  const fb = await getFirebase();
+  if (fb) { try { await fb.addGroup(meta); } catch { /* offline ok */ } }
+  return meta;
 }
 
-export function revokeGroupAccess(g: GroupId) {
-  saveAccess(loadAccess().filter((x) => x !== g));
+/** Admin action: remove a group definition (its shlokas are left untouched). */
+export async function deleteGroup(id: GroupId): Promise<void> {
+  if (DEFAULT_GROUPS.some((d) => d.id === id)) return; // can't delete built-ins
+  saveGroupsCache(loadGroupsCache().filter((g) => g.id !== id));
+  const fb = await getFirebase();
+  if (fb) { try { await fb.removeGroup(id); } catch { /* noop */ } }
+}
+
+/** Pull the latest admin-created groups from Firestore into the local cache. */
+export async function refreshGroups(): Promise<GroupMeta[]> {
+  const fb = await getFirebase();
+  if (fb) {
+    try {
+      const remote = await fb.fetchGroups();
+      saveGroupsCache(remote);
+    } catch { /* offline ok */ }
+  }
+  return getGroups();
+}
+
+/** Live updates of the group registry (admin screens). */
+export function subscribeGroups(cb: (groups: GroupMeta[]) => void): () => void {
+  let unsub: (() => void) | null = null;
+  (async () => {
+    const fb = await getFirebase();
+    if (!fb) { cb(getGroups()); return; }
+    unsub = fb.subscribeGroups((remote) => {
+      saveGroupsCache(remote);
+      cb(getGroups());
+    });
+  })();
+  return () => { if (unsub) unsub(); };
+}
+
+/**
+ * Find which group a passcode unlocks. Checks built-in groups first, then
+ * refreshes the admin-created groups from Firestore so newly made groups work
+ * straight away on every device. Returns the matching group or null.
+ */
+export async function findGroupByPasscode(passcode: string): Promise<GroupMeta | null> {
+  const hash = await sha256Hex(passcode.trim());
+  const direct = getGroups().find((g) => g.passcodeHash === hash);
+  if (direct) return direct;
+  await refreshGroups();
+  return getGroups().find((g) => g.passcodeHash === hash) ?? null;
+}
+
+// ---------- Per-device access / membership ----------
+
+function loadAccess(): GroupId[] {
+  try {
+    const raw = localStorage.getItem(ACCESS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function saveAccess(list: GroupId[]) {
+  localStorage.setItem(ACCESS_KEY, JSON.stringify(Array.from(new Set(list))));
 }
 
 /** Grant this device access to a set of groups (used by the login flow). */
@@ -78,22 +153,6 @@ export function grantGroupAccess(ids: GroupId[]) {
 /** Remove all stored group access (used on logout). */
 export function clearAllGroupAccess() {
   localStorage.removeItem(ACCESS_KEY);
-}
-
-/**
- * Find which group a password unlocks, without revealing any group names in
- * the UI. Returns the matching GroupId (and persists access for this device)
- * or null if no group matches.
- */
-export async function findGroupByPassword(password: string): Promise<GroupId | null> {
-  const got = await sha256Hex(password.trim());
-  for (const [id, hash] of Object.entries(GROUP_PASSWORD_HASHES)) {
-    if (hash === got) {
-      saveAccess([...loadAccess(), id as GroupId]);
-      return id as GroupId;
-    }
-  }
-  return null;
 }
 
 export function getMyGroup(): GroupId | null {
@@ -124,7 +183,7 @@ export function saveLocalGroup(g: GroupId, list: Shloka[]) {
 }
 
 export function loadAllLocalGroups(): Shloka[] {
-  return GROUPS.flatMap((g) => loadLocalGroup(g.id));
+  return getGroups().flatMap((g) => loadLocalGroup(g.id));
 }
 
 /** Add a collaborative note to an existing group shloka. */
@@ -187,6 +246,11 @@ interface FirestoreLike {
   subscribe: (g: GroupId, cb: (list: Shloka[]) => void) => () => void;
   add: (g: GroupId, sh: Shloka) => Promise<void>;
   remove: (g: GroupId, id: string) => Promise<void>;
+  // Group registry (admin-created groups shared across devices).
+  fetchGroups: () => Promise<GroupMeta[]>;
+  subscribeGroups: (cb: (groups: GroupMeta[]) => void) => () => void;
+  addGroup: (meta: GroupMeta) => Promise<void>;
+  removeGroup: (id: string) => Promise<void>;
 }
 
 let _fb: FirestoreLike | null = null;
@@ -253,6 +317,24 @@ export async function getFirebase(): Promise<FirestoreLike | null> {
       },
       async remove(g, id) {
         await fs.deleteDoc(fs.doc(db, 'groups', g, 'shlokas', id));
+      },
+      async fetchGroups() {
+        const snap = await fs.getDocs(fs.collection(db, 'appGroups'));
+        return snap.docs.map((d) => d.data() as GroupMeta);
+      },
+      subscribeGroups(cb) {
+        const col = fs.collection(db, 'appGroups');
+        return fs.onSnapshot(col, (snap) => {
+          cb(snap.docs.map((d) => d.data() as GroupMeta));
+        }, (err) => {
+          console.error('[shloka] Firestore appGroups subscribe error', err);
+        });
+      },
+      async addGroup(meta) {
+        await fs.setDoc(fs.doc(db, 'appGroups', meta.id), meta);
+      },
+      async removeGroup(id) {
+        await fs.deleteDoc(fs.doc(db, 'appGroups', id));
       }
     };
     return _fb;

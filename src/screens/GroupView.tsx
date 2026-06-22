@@ -1,36 +1,18 @@
 import { Link, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  GROUPS, addNoteToGroupShloka, deleteNoteFromGroupShloka,
-  getFirebase, getMyGroup, getNickname, loadLocalGroup, saveLocalGroup, setMyGroup,
-  groupRequiresPassword, hasGroupAccess, verifyGroupPassword
+  addNoteToGroupShloka, deleteNoteFromGroupShloka,
+  getFirebase, getGroup, getMyGroup, getNickname, loadLocalGroup, saveLocalGroup, setMyGroup
 } from '../groups';
 import type { GroupId, ScriptureId, Shloka } from '../types';
-import { getSession } from '../auth';
+import { canAccessGroup } from '../auth';
 import { fetchGitaVerse, fetchVedabaseVerse } from '../customStore';
 import { formatTranslitFourLines } from '../format';
-import { BowIcon, CrownIcon, HorseIcon, MaceIcon, PlusIcon, LotusLine } from '../icons';
-
-const ICONS: Record<string, any> = {
-  yudhisthira: CrownIcon, bhima: MaceIcon, arjuna: BowIcon, nakula: HorseIcon, sahadeva: LotusLine
-};
-const COLORS: Record<string, string> = {
-  yudhisthira: 'var(--yellow)', bhima: 'var(--peach)',
-  arjuna: 'var(--lilac)',       nakula: 'var(--teal)', sahadeva: 'var(--mint, #DEEDDC)'
-};
+import { PlusIcon } from '../icons';
 
 export default function GroupView() {
   const { groupId = '' } = useParams();
-  const group = GROUPS.find((g) => g.id === groupId);
-
-  // Access gate: a password-protected group is fully hidden (content not even
-  // fetched) until this device has verified the password.
-  const [access, setAccess] = useState<boolean>(() =>
-    group ? hasGroupAccess(group.id) : false
-  );
-  const [gatePw, setGatePw] = useState('');
-  const [gateBusy, setGateBusy] = useState(false);
-  const [gateErr, setGateErr] = useState('');
+  const group = getGroup(groupId);
 
   const [list, setList] = useState<Shloka[]>(() => loadLocalGroup(groupId as GroupId));
   const [synced, setSynced] = useState(false);
@@ -51,9 +33,10 @@ export default function GroupView() {
   const [addOpen, setAddOpen] = useState(false);
 
   const isOthers = scripture === 'others';
+  const allowed = group ? canAccessGroup(group.id) : false;
 
   useEffect(() => {
-    if (!access) return; // don't fetch protected content without access
+    if (!allowed) return; // don't fetch groups this device may not see
     let unsub: (() => void) | null = null;
     (async () => {
       const fb = await getFirebase();
@@ -62,9 +45,7 @@ export default function GroupView() {
       unsub = fb.subscribe(group.id, (l) => setList(l));
     })();
     return () => { if (unsub) unsub(); };
-  }, [group, access]);
-
-  const Ico = group ? ICONS[group.id] : null;
+  }, [group, allowed]);
 
   const handleAdd = async () => {
     if (!group) return;
@@ -173,99 +154,33 @@ export default function GroupView() {
 
   // Hide the very existence of groups this device may not see. A logged-in
   // member only knows about their own group; everything else looks unknown.
-  const session = getSession();
-  if (session && !session.groups.includes(group.id)) {
+  if (!allowed) {
     return <p className="screen">Unknown group.</p>;
   }
 
   const myGroup = getMyGroup();
 
-  // Locked groups stay fully hidden until the password is verified on this
-  // device. No verses, members, or add-form are rendered before then.
-  if (!access) {
-    const unlock = async () => {
-      setGateErr('');
-      if (!gatePw.trim()) { setGateErr('Enter the group password.'); return; }
-      setGateBusy(true);
-      const ok = await verifyGroupPassword(group.id, gatePw);
-      setGateBusy(false);
-      if (!ok) { setGateErr('Wrong password. Ask your teacher for the group password.'); return; }
-      setGatePw('');
-      setAccess(true);
-    };
-    return (
-      <div className="screen">
-        <Link to="/students" className="back">← Groups</Link>
-        <div className="group-hero" style={{ ['--group-bg' as any]: COLORS[group.id] }}>
-          <div className="gh-icon"><Ico size={44} /></div>
-          <div>
-            <h1>{group.name} 🔒</h1>
-            <div className="members">{group.tagline}</div>
-          </div>
-        </div>
-        <p className="screen-sub" style={{ marginTop: '1.2em' }}>
-          This is a private group. Enter the password to view and join it.
-        </p>
-        <label className="field">
-          <span>Group password</span>
-          <input
-            type="password"
-            value={gatePw}
-            autoFocus
-            onChange={(e) => { setGatePw(e.target.value); setGateErr(''); }}
-            onKeyDown={(e) => { if (e.key === 'Enter') unlock(); }}
-            placeholder="Ask your teacher"
-          />
-        </label>
-        {gateErr && <p className="hint" style={{ color: 'var(--danger, #c0392b)' }}>{gateErr}</p>}
-        <button className="primary-btn" disabled={gateBusy} onClick={unlock} style={{ marginTop: '0.6em' }}>
-          {gateBusy ? 'Checking…' : 'Unlock group →'}
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="screen">
       <Link to="/students" className="back">← Groups</Link>
 
-      <div className="group-hero" style={{ ['--group-bg' as any]: COLORS[group.id] }}>
-        <div className="gh-icon"><Ico size={44} /></div>
+      <div className="group-hero" style={{ ['--group-bg' as any]: group.color }}>
+        <div className="gh-icon"><span style={{ fontSize: '2.2rem' }}>{group.emoji}</span></div>
         <div>
           <h1>{group.name}</h1>
-          <div className="members">{group.tagline}</div>
+          <div className="members">Memorise together</div>
           <div style={{ marginTop: '0.4em', display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
             {myGroup === group.id ? (
-              <>
-                <span className="chip active">You are a member</span>
-                <button
-                  className="chip"
-                  onClick={() => {
-                    if (confirm(`Leave ${group.name}?`)) {
-                      setMyGroup(null);
-                      // Force re-render so chip state updates.
-                      setList((l) => [...l]);
-                    }
-                  }}
-                >
-                  Leave group
-                </button>
-              </>
+              <span className="chip active">Active group</span>
             ) : (
               <button
                 className="chip"
-                onClick={async () => {
-                  if (groupRequiresPassword(group.id) && !hasGroupAccess(group.id)) {
-                    const pw = window.prompt(`Enter the password for ${group.name}:`);
-                    if (pw == null) return;
-                    const ok = await verifyGroupPassword(group.id, pw);
-                    if (!ok) { alert(`Wrong password for ${group.name}.`); return; }
-                  }
+                onClick={() => {
                   setMyGroup(group.id);
                   setList((l) => [...l]);
                 }}
               >
-                Join this group
+                Set as my group
               </button>
             )}
             <span className="chip">{synced ? 'Live sync' : 'On this phone'}</span>

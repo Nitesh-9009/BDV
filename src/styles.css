@@ -1272,6 +1272,14 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* ============ Big card (Student Groups / Groups) ============ */
+.add-card {
+  padding: 1.1rem;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.add-card .section-eyebrow { margin-top: 0; }
 .big-card {
   display: flex; align-items: center; gap: 1rem;
   padding: 1rem 1.1rem;

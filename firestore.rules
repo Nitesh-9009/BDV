@@ -3,12 +3,11 @@ rules_version = '2';
 // Firestore security rules for the Shloka app.
 //
 // Data model:
-//   groups/{groupId}/shlokas/{shlokaId}
+//   appGroups/{groupId}             -> group registry (name, passcode hash)
+//   groups/{groupId}/shlokas/{id}   -> shared verses + notes per group
 //
-// These rules allow the app to read and write group shlokas + notes, but
-// only into the known group buckets, and only with sane-looking data.
-// There is no Firebase Auth in this app (access is gated by a shared
-// password in the client), so we keep writes open but constrained.
+// There is no Firebase Auth in this app (access is gated by a shared passcode
+// in the client), so writes are open but constrained with basic validation.
 //
 // HOW TO DEPLOY:
 //   Firebase Console -> Build -> Firestore Database -> Rules tab
@@ -17,9 +16,23 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Only these four group ids are valid.
+    // Group registry. Clients read it at login to match a passcode to a group,
+    // and admins create/delete group definitions here.
+    match /appGroups/{groupId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.id is string
+        && request.resource.data.name is string
+        && request.resource.data.name.size() < 200
+        && request.resource.data.passcodeHash is string
+        && request.resource.data.passcodeHash.size() < 200;
+      allow delete: if true;
+    }
+
+    // A group bucket is valid if it has a registry entry, or is one of the
+    // built-in groups that ship with the app.
     function validGroup(groupId) {
-      return groupId in ['yudhisthira', 'bhima', 'arjuna', 'nakula', 'sahadeva'];
+      return groupId in ['shloka', 'arjuna']
+        || exists(/databases/$(database)/documents/appGroups/$(groupId));
     }
 
     match /groups/{groupId}/shlokas/{shlokaId} {

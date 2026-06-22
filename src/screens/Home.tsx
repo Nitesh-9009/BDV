@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { SCRIPTURES, getAllShlokas, getShlokasByScripture } from '../data';
 import { dueCount, memorisedIds } from '../srs';
 import { useLiveCards } from '../useCards';
-import { GROUPS, getNickname } from '../groups';
+import { getGroups, getGroup, getNickname } from '../groups';
 import { getSession } from '../auth';
 import type { Shloka } from '../types';
 import {
@@ -43,7 +43,7 @@ export default function Home() {
   const nick = getNickname() || 'friend';
   const session = getSession();
   const myGroup = session && session.role === 'member'
-    ? GROUPS.find((g) => g.id === session.groups[0])
+    ? getGroup(session.groups[0])
     : null;
   const isAdmin = session?.role === 'admin';
 
@@ -151,7 +151,7 @@ export default function Home() {
             <div className="sc-text">
               <div className="sc-title">Manage groups</div>
               <div className="sc-sub">Open and post to any group</div>
-              <div className="sc-meta">Admin · {GROUPS.length} groups</div>
+              <div className="sc-meta">Admin · {getGroups().length} groups</div>
             </div>
             <div className="sc-arrow"><ChevronRight size={16} /></div>
           </Link>

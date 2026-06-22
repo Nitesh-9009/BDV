@@ -1,6 +1,7 @@
 import type { GroupId } from './types';
 import {
-  GROUPS, setMyGroup, setNickname, grantGroupAccess, clearAllGroupAccess
+  setMyGroup, setNickname, grantGroupAccess, clearAllGroupAccess,
+  findGroupByPasscode, getGroups, refreshGroups
 } from './groups';
 
 export type Role = 'member' | 'admin';
@@ -8,35 +9,19 @@ export type Role = 'member' | 'admin';
 export interface Session {
   name: string;
   role: Role;
-  /** Groups this device may open. Members have one; admins have all. */
+  /** Groups this device may open. Members have one; admins see all groups. */
   groups: GroupId[];
 }
 
 const AUTH_KEY = 'shloka-app:auth:v1';
 
 // ---------------------------------------------------------------------------
-// Credentials. Passcodes are stored only as SHA-256 hashes so the plaintext is
-// not shipped. Share the plaintext access codes with users privately.
+// Admin access codes. Anyone with one of these can create groups and open every
+// group. Share with as many admins as you like. Stored as SHA-256 hashes only.
 //
-//   MEMBER ACCESS CODES
-//     dharma-2026   -> Dharma Group
-//     bhakti-2026   -> Bhakti Group
-//     seva-2026     -> Seva Group
-//     gyaan-2026    -> Gyaan Group
-//     sadhana-2026  -> Sadhana Group
-//
-//   ADMIN ACCESS CODES (can open every group; share with as many admins as needed)
-//     admin-shloka-2026
-//     admin-master-9009
+//   admin-shloka-2026
+//   admin-master-9009
 // ---------------------------------------------------------------------------
-const MEMBER_PASSCODES: Record<string, GroupId> = {
-  'fee1aae26dd12728543cc373492fdc2fe4b2505c89334fac162df1758dace37c': 'yudhisthira',
-  'c0e1bad4fc4f20a3240b4c34fe3225d1c03c36639929607e459c8de3695367f7': 'arjuna',
-  '56e4c44889c145e73919baa275c56a408020e3ed0c88bb6269ac6a2080797245': 'nakula',
-  'd9d9a796a67ea5fc936496b1e67ef5a4f96e1fb9614191c004cfba05a2bdba65': 'bhima',
-  '73812a404d73c51da154405347ea6093082dad6d373cb1069c096608e1b02924': 'sahadeva',
-};
-
 const ADMIN_PASSCODES: string[] = [
   '0755d92dc6907dd1e73f78e9a97863168630a66843857e57fe827d5dc8506973',
   '17c5b49e39df1bfe50119a440e1d30b4a9ee0a479edd1ebe06c129f28ce940a5',
@@ -66,9 +51,17 @@ export function isLoggedIn(): boolean {
   return getSession() != null;
 }
 
+/** True if this device may open the given group (admins can open any group). */
+export function canAccessGroup(groupId: GroupId): boolean {
+  const s = getSession();
+  if (!s) return false;
+  return s.role === 'admin' || s.groups.includes(groupId);
+}
+
 /**
- * Verify the access code, establish a session, and grant the matching group
- * access. Returns the session on success, or null if the code is invalid.
+ * Verify the access code and establish a session. Admin codes unlock everything
+ * and the ability to create groups; any other code is matched against the group
+ * passcodes (built-in + admin-created).
  */
 export async function login(name: string, passcode: string): Promise<Session | null> {
   const code = passcode.trim();
@@ -77,16 +70,17 @@ export async function login(name: string, passcode: string): Promise<Session | n
 
   let session: Session | null = null;
   if (ADMIN_PASSCODES.includes(hash)) {
-    session = { name: name.trim(), role: 'admin', groups: GROUPS.map((g) => g.id) };
-  } else if (MEMBER_PASSCODES[hash]) {
-    session = { name: name.trim(), role: 'member', groups: [MEMBER_PASSCODES[hash]] };
+    await refreshGroups();
+    session = { name: name.trim(), role: 'admin', groups: getGroups().map((g) => g.id) };
+  } else {
+    const group = await findGroupByPasscode(code);
+    if (group) session = { name: name.trim(), role: 'member', groups: [group.id] };
   }
   if (!session) return null;
 
   localStorage.setItem(AUTH_KEY, JSON.stringify(session));
   if (name.trim()) setNickname(name.trim());
   grantGroupAccess(session.groups);
-  // Members default to their single group; admins keep their last active one.
   if (session.role === 'member') setMyGroup(session.groups[0]);
 
   return session;
