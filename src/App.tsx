@@ -12,6 +12,7 @@ import Memorised from './screens/Memorised';
 import GroupView from './screens/GroupView';
 import StudentGroups from './screens/StudentGroups';
 import Onboarding from './screens/Onboarding';
+import Login from './screens/Login';
 import Profile from './screens/Profile';
 import Settings from './screens/Settings';
 import Streak from './screens/Streak';
@@ -19,6 +20,7 @@ import Splash from './components/Splash';
 import { useAndroidBack } from './useAndroidBack';
 import { HomeLine, LotusLine, SearchLine, UserLine, FlameLine } from './icons';
 import { maybeNotifyDue } from './notify';
+import { isLoggedIn } from './auth';
 
 function applyTheme() {
   const t = localStorage.getItem('shloka:theme') as 'auto' | 'light' | 'dark' | null;
@@ -35,11 +37,18 @@ export default function App() {
 
   const onboarded = localStorage.getItem('shloka:onboarded') === '1';
   const isOnboarding = loc.pathname === '/onboarding';
-  const showShell = !isOnboarding;
+  const isLogin = loc.pathname === '/login';
+  const loggedIn = isLoggedIn();
+  const showShell = !isOnboarding && !isLogin;
 
   // Force onboarding on first launch
   if (!onboarded && !isOnboarding) {
     return <Navigate to="/onboarding" replace />;
+  }
+
+  // After onboarding, require login before the app is usable.
+  if (onboarded && !loggedIn && !isLogin) {
+    return <Navigate to="/login" replace />;
   }
 
   return (
@@ -58,9 +67,10 @@ export default function App() {
         </header>
       )}
 
-      <main className={isOnboarding ? '' : 'app-main'}>
+      <main className={(isOnboarding || isLogin) ? '' : 'app-main'}>
         <Routes>
           <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/login" element={<Login />} />
           <Route path="/" element={<Home />} />
           <Route path="/search" element={<Search />} />
           <Route path="/memorised" element={<Memorised />} />

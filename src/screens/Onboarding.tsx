@@ -29,7 +29,7 @@ export default function Onboarding() {
 
   const finish = () => {
     localStorage.setItem('shloka:onboarded', '1');
-    nav('/', { replace: true });
+    nav('/login', { replace: true });
   };
   const next = () => {
     if (step < STEPS.length - 1) setStep(step + 1);

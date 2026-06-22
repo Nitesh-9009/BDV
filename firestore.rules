@@ -19,7 +19,7 @@ service cloud.firestore {
 
     // Only these four group ids are valid.
     function validGroup(groupId) {
-      return groupId in ['yudhisthira', 'bhima', 'arjuna', 'nakula'];
+      return groupId in ['yudhisthira', 'bhima', 'arjuna', 'nakula', 'sahadeva'];
     }
 
     match /groups/{groupId}/shlokas/{shlokaId} {

@@ -1,5 +1,5 @@
 export type ScriptureId = 'bg' | 'sb' | 'cc' | 'others';
-export type GroupId = 'nakula' | 'arjuna' | 'bhima' | 'yudhisthira';
+export type GroupId = 'nakula' | 'arjuna' | 'bhima' | 'yudhisthira' | 'sahadeva';
 
 export interface Scripture {
   id: ScriptureId;

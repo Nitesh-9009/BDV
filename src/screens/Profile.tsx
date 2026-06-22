@@ -1,9 +1,10 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMemo } from 'react';
 import { dueCount, memorisedIds, todayKey } from '../srs';
 import { useLiveCards } from '../useCards';
 import { getAllShlokas } from '../data';
-import { getNickname } from '../groups';
+import { GROUPS, getNickname } from '../groups';
+import { getSession, logout } from '../auth';
 import { ChevronRight, CogLine, FlameLine, HeartLine, InfoLine, ShareLine } from '../icons';
 
 function initials(name: string) {
@@ -27,6 +28,7 @@ function computeStreak(cards: Record<string, { successDays: string[] }>): number
 }
 
 export default function Profile() {
+  const nav = useNavigate();
   const nick = getNickname();
   const cards = useLiveCards();
   const allIds = useMemo(() => getAllShlokas().map((s) => s.id), []);
@@ -34,6 +36,19 @@ export default function Profile() {
   const memCount = memorisedIds(cards).length;
   const streak = computeStreak(cards);
   const totalLearning = Object.keys(cards).length;
+
+  const session = getSession();
+  const isAdmin = session?.role === 'admin';
+  const myGroup = session && session.role === 'member'
+    ? GROUPS.find((g) => g.id === session.groups[0])
+    : null;
+
+  const doLogout = () => {
+    if (confirm('Log out of this app?')) {
+      logout();
+      nav('/login', { replace: true });
+    }
+  };
 
   return (
     <div className="screen">
@@ -85,11 +100,11 @@ export default function Profile() {
           </div>
           <ChevronRight size={18} />
         </Link>
-        <Link to="/students" className="settings-row">
+        <Link to={myGroup ? `/groups/${myGroup.id}` : '/students'} className="settings-row">
           <div className="sr-ico"><ShareLine size={20} /></div>
           <div className="sr-text">
-            <div className="sr-title">Groups</div>
-            <div className="sr-sub">Join with a password to share shlokas &amp; notes</div>
+            <div className="sr-title">{isAdmin ? 'Manage groups' : (myGroup ? myGroup.name : 'My group')}</div>
+            <div className="sr-sub">{isAdmin ? 'Open and post to any group' : 'Shared shlokas & notes'}</div>
           </div>
           <ChevronRight size={18} />
         </Link>
@@ -101,6 +116,14 @@ export default function Profile() {
           </div>
           <ChevronRight size={18} />
         </Link>
+        <button type="button" onClick={doLogout} className="settings-row" style={{ width: '100%', textAlign: 'left', background: 'transparent', border: 'none', cursor: 'pointer' }}>
+          <div className="sr-ico alt"><InfoLine size={20} /></div>
+          <div className="sr-text">
+            <div className="sr-title">Log out</div>
+            <div className="sr-sub">Sign out on this device</div>
+          </div>
+          <ChevronRight size={18} />
+        </button>
       </div>
 
       <div className="section-eyebrow">Achievements</div>

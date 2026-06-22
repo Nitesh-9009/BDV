@@ -1,10 +1,11 @@
 import type { GroupId, NoteEntry, Shloka } from './types';
 
 export const GROUPS: { id: GroupId; name: string; emoji: string; color: string; tagline: string }[] = [
-  { id: 'yudhisthira', name: "Year '24", emoji: '☸',  color: '#fbbf24', tagline: 'Class of 2024' },
-  { id: 'bhima',       name: 'Bhīma',     emoji: '⚔',  color: '#f97316', tagline: 'Strength & devotion' },
-  { id: 'arjuna',      name: "Year '25", emoji: '🏹', color: '#a78bfa', tagline: 'Class of 2025' },
-  { id: 'nakula',      name: 'Shloka group', emoji: '🐎', color: '#22d3ee', tagline: 'Memorise together' }
+  { id: 'yudhisthira', name: 'Dharma Group',  emoji: '☸',  color: '#fbbf24', tagline: 'Memorise together' },
+  { id: 'arjuna',      name: 'Bhakti Group',  emoji: '🏹', color: '#a78bfa', tagline: 'Memorise together' },
+  { id: 'nakula',      name: 'Seva Group',    emoji: '🐎', color: '#22d3ee', tagline: 'Memorise together' },
+  { id: 'bhima',       name: 'Gyaan Group',   emoji: '⚔',  color: '#f97316', tagline: 'Memorise together' },
+  { id: 'sahadeva',    name: 'Sadhana Group', emoji: '🪕', color: '#34d399', tagline: 'Memorise together' }
 ];
 
 const LOCAL_KEY = (g: GroupId) => `shloka-app:group:${g}:v1`;
@@ -67,6 +68,16 @@ export async function verifyGroupPassword(g: GroupId, password: string): Promise
 
 export function revokeGroupAccess(g: GroupId) {
   saveAccess(loadAccess().filter((x) => x !== g));
+}
+
+/** Grant this device access to a set of groups (used by the login flow). */
+export function grantGroupAccess(ids: GroupId[]) {
+  saveAccess([...loadAccess(), ...ids]);
+}
+
+/** Remove all stored group access (used on logout). */
+export function clearAllGroupAccess() {
+  localStorage.removeItem(ACCESS_KEY);
 }
 
 /**

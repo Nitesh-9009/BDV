@@ -6,16 +6,17 @@ import {
   groupRequiresPassword, hasGroupAccess, verifyGroupPassword
 } from '../groups';
 import type { GroupId, ScriptureId, Shloka } from '../types';
+import { getSession } from '../auth';
 import { fetchGitaVerse, fetchVedabaseVerse } from '../customStore';
 import { formatTranslitFourLines } from '../format';
-import { BowIcon, CrownIcon, HorseIcon, MaceIcon, PlusIcon } from '../icons';
+import { BowIcon, CrownIcon, HorseIcon, MaceIcon, PlusIcon, LotusLine } from '../icons';
 
 const ICONS: Record<string, any> = {
-  yudhisthira: CrownIcon, bhima: MaceIcon, arjuna: BowIcon, nakula: HorseIcon
+  yudhisthira: CrownIcon, bhima: MaceIcon, arjuna: BowIcon, nakula: HorseIcon, sahadeva: LotusLine
 };
 const COLORS: Record<string, string> = {
   yudhisthira: 'var(--yellow)', bhima: 'var(--peach)',
-  arjuna: 'var(--lilac)',       nakula: 'var(--teal)'
+  arjuna: 'var(--lilac)',       nakula: 'var(--teal)', sahadeva: 'var(--mint, #DEEDDC)'
 };
 
 export default function GroupView() {
@@ -169,6 +170,14 @@ export default function GroupView() {
   const hasTitles = useMemo(() => sorted.some((s) => (s.title || '').trim()), [sorted]);
 
   if (!group) return <p className="screen">Unknown group.</p>;
+
+  // Hide the very existence of groups this device may not see. A logged-in
+  // member only knows about their own group; everything else looks unknown.
+  const session = getSession();
+  if (session && !session.groups.includes(group.id)) {
+    return <p className="screen">Unknown group.</p>;
+  }
+
   const myGroup = getMyGroup();
 
   // Locked groups stay fully hidden until the password is verified on this

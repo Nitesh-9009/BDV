@@ -1249,6 +1249,24 @@ input:focus, select:focus, textarea:focus {
 .divider { height: 1px; background: var(--line); margin: 1.2em 0; }
 .progress-io { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4em; }
 
+/* ============ Login screen ============ */
+.login-screen { justify-content: flex-start; }
+.login-screen .onb-art {
+  flex: none;
+  font-size: 4.5rem;
+  margin: 0.6em 0 0.2em;
+}
+.login-form {
+  position: relative;
+  display: flex; flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0.4em auto 1.2em;
+}
+.login-screen .onb-actions { width: 100%; max-width: 26rem; margin: 0 auto; }
+.login-screen .onb-actions .primary-btn { width: 100%; }
+
 @media (max-width: 380px) {
   .action-row { grid-template-columns: 1fr 1fr; }
 }

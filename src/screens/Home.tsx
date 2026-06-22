@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { SCRIPTURES, getAllShlokas, getShlokasByScripture } from '../data';
 import { dueCount, memorisedIds } from '../srs';
 import { useLiveCards } from '../useCards';
-import { getNickname } from '../groups';
+import { GROUPS, getNickname } from '../groups';
+import { getSession } from '../auth';
 import type { Shloka } from '../types';
 import {
   BookIcon, BookLine, ChevronRight, FlameLine, HeartLine,
@@ -40,6 +41,11 @@ export default function Home() {
   const memCount = memorisedIds(cards).length;
   const featured = useMemo(pickFeatured, []);
   const nick = getNickname() || 'friend';
+  const session = getSession();
+  const myGroup = session && session.role === 'member'
+    ? GROUPS.find((g) => g.id === session.groups[0])
+    : null;
+  const isAdmin = session?.role === 'admin';
 
   const shortTranslation = (featured.translation.split('.')[0] || featured.translation).trim();
 
@@ -122,17 +128,35 @@ export default function Home() {
         })}
       </div>
 
-      {/* Student Groups */}
-      <div className="section-eyebrow">Groups</div>
-      <Link to="/students" className="scripture-card tint-violet">
-        <div className="sc-icon">🔐</div>
-        <div className="sc-text">
-          <div className="sc-title">Private groups</div>
-          <div className="sc-sub">Join with a password to share shlokas &amp; notes</div>
-          <div className="sc-meta">Tap to join</div>
-        </div>
-        <div className="sc-arrow"><ChevronRight size={16} /></div>
-      </Link>
+      {/* Group section — members see only their own group; admins get a hub. */}
+      {myGroup && (
+        <>
+          <div className="section-eyebrow">{myGroup.name}</div>
+          <Link to={`/groups/${myGroup.id}`} className="scripture-card tint-violet">
+            <div className="sc-icon">{myGroup.emoji}</div>
+            <div className="sc-text">
+              <div className="sc-title">{myGroup.name}</div>
+              <div className="sc-sub">Shared shlokas &amp; notes for your group</div>
+              <div className="sc-meta">Tap to open</div>
+            </div>
+            <div className="sc-arrow"><ChevronRight size={16} /></div>
+          </Link>
+        </>
+      )}
+      {isAdmin && (
+        <>
+          <div className="section-eyebrow">Groups</div>
+          <Link to="/students" className="scripture-card tint-violet">
+            <div className="sc-icon">🛡️</div>
+            <div className="sc-text">
+              <div className="sc-title">Manage groups</div>
+              <div className="sc-sub">Open and post to any group</div>
+              <div className="sc-meta">Admin · {GROUPS.length} groups</div>
+            </div>
+            <div className="sc-arrow"><ChevronRight size={16} /></div>
+          </Link>
+        </>
+      )}
 
       {/* Stats summary */}
       <div className="section-eyebrow">Your progress</div>
