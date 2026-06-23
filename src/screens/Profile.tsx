@@ -39,7 +39,7 @@ export default function Profile() {
 
   const session = getSession();
   const isAdmin = session?.role === 'admin';
-  const myGroup = session && session.role === 'member'
+  const myGroup = session && session.role !== 'admin'
     ? getGroup(session.groups[0])
     : null;
 

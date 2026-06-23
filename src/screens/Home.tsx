@@ -42,7 +42,9 @@ export default function Home() {
   const featured = useMemo(pickFeatured, []);
   const nick = getNickname() || 'friend';
   const session = getSession();
-  const myGroup = session && session.role === 'member'
+  // Members and leaders both belong to a single group — show only that one,
+  // never hinting that other groups exist. Admins get a management hub.
+  const myGroup = session && session.role !== 'admin' && session.groups[0]
     ? getGroup(session.groups[0])
     : null;
   const isAdmin = session?.role === 'admin';
@@ -106,32 +108,10 @@ export default function Home() {
         </Link>
       )}
 
-      {/* Scriptures */}
-      <div className="section-eyebrow">Scriptures</div>
-      <div className="card-list">
-        {SCRIPTURES.map((s) => {
-          const items = getShlokasByScripture(s.id);
-          const theme = SCRIPTURE_THEME[s.id] || { tint: 'tint-cream', Icon: BookLine };
-          const Ico = theme.Icon;
-          const learned = items.filter((sh) => cards[sh.id]?.memorised).length;
-          return (
-            <Link to={`/s/${s.id}`} key={s.id} className={`scripture-card ${theme.tint}`}>
-              <div className="sc-icon"><Ico size={36} /></div>
-              <div className="sc-text">
-                <div className="sc-title">{s.name}</div>
-                <div className="sc-sub">{s.description}</div>
-                <div className="sc-meta">{items.length} verses · {learned} learned</div>
-              </div>
-              <div className="sc-arrow"><ChevronRight size={16} /></div>
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Group section — members see only their own group; admins get a hub. */}
+      {/* Group section — members & leaders see only their own group; admins get a hub. */}
       {myGroup && (
         <>
-          <div className="section-eyebrow">{myGroup.name}</div>
+          <div className="section-eyebrow">My group</div>
           <Link to={`/groups/${myGroup.id}`} className="scripture-card tint-violet">
             <div className="sc-icon">{myGroup.emoji}</div>
             <div className="sc-text">
@@ -157,6 +137,28 @@ export default function Home() {
           </Link>
         </>
       )}
+
+      {/* Scriptures */}
+      <div className="section-eyebrow">Scriptures</div>
+      <div className="card-list">
+        {SCRIPTURES.map((s) => {
+          const items = getShlokasByScripture(s.id);
+          const theme = SCRIPTURE_THEME[s.id] || { tint: 'tint-cream', Icon: BookLine };
+          const Ico = theme.Icon;
+          const learned = items.filter((sh) => cards[sh.id]?.memorised).length;
+          return (
+            <Link to={`/s/${s.id}`} key={s.id} className={`scripture-card ${theme.tint}`}>
+              <div className="sc-icon"><Ico size={36} /></div>
+              <div className="sc-text">
+                <div className="sc-title">{s.name}</div>
+                <div className="sc-sub">{s.description}</div>
+                <div className="sc-meta">{items.length} verses · {learned} learned</div>
+              </div>
+              <div className="sc-arrow"><ChevronRight size={16} /></div>
+            </Link>
+          );
+        })}
+      </div>
 
       {/* Stats summary */}
       <div className="section-eyebrow">Your progress</div>
