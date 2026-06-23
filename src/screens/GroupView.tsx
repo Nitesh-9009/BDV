@@ -5,7 +5,7 @@ import {
   getFirebase, getGroup, getMyGroup, getNickname, loadLocalGroup, saveLocalGroup, setMyGroup
 } from '../groups';
 import type { GroupId, ScriptureId, Shloka } from '../types';
-import { canAccessGroup } from '../auth';
+import { canAccessGroup, canEditGroup } from '../auth';
 import { fetchGitaVerse, fetchVedabaseVerse } from '../customStore';
 import { formatTranslitFourLines } from '../format';
 import { PlusIcon } from '../icons';
@@ -159,6 +159,16 @@ export default function GroupView() {
   }
 
   const myGroup = getMyGroup();
+  const canEdit = canEditGroup(group.id);
+
+  const removeVerse = async (id: string) => {
+    if (!confirm('Remove this verse from the group?')) return;
+    const next = list.filter((s) => s.id !== id);
+    setList(next);
+    saveLocalGroup(group.id, next);
+    const fb = await getFirebase();
+    if (fb) { try { await fb.remove(group.id, id); } catch { /* offline ok */ } }
+  };
 
   return (
     <div className="screen">
@@ -190,7 +200,7 @@ export default function GroupView() {
 
       <div className="section-eyebrow">Group shlokas ({sorted.length})</div>
       {sorted.length === 0 ? (
-        <p className="empty-state">No shlokas yet. Be the first to add one below.</p>
+        <p className="empty-state">{canEdit ? 'No shlokas yet. Be the first to add one below.' : 'No shlokas yet.'}</p>
       ) : !hasTitles ? (
         <div className="group-shloka-list">
           {sorted.map((sh, idx) => (
@@ -199,6 +209,8 @@ export default function GroupView() {
               index={idx + 1}
               shloka={sh}
               groupId={group.id}
+              canEdit={canEdit}
+              onDelete={() => removeVerse(sh.id)}
               onChange={(updated) => {
                 const next = list.map((s) => (s.id === updated.id ? updated : s));
                 setList(next);
@@ -218,6 +230,8 @@ export default function GroupView() {
                   index={idx + 1}
                   shloka={sh}
                   groupId={group.id}
+                  canEdit={canEdit}
+                  onDelete={() => removeVerse(sh.id)}
                   onChange={(updated) => {
                     const next = list.map((s) => (s.id === updated.id ? updated : s));
                     setList(next);
@@ -230,6 +244,8 @@ export default function GroupView() {
         ))
       )}
 
+      {canEdit && (
+        <>
       <div className="section-eyebrow" style={{ marginTop: '1.5em' }}>Add a shloka</div>
       {!addOpen ? (
         <button className="primary-btn" onClick={() => setAddOpen(true)} style={{ width: '100%' }}>
@@ -299,6 +315,8 @@ export default function GroupView() {
           </div>
         </div>
       )}
+        </>
+      )}
       {msg && <p className="hint" style={{ textAlign: 'center', marginTop: '0.6em' }}>{msg}</p>}
     </div>
   );
@@ -327,10 +345,12 @@ interface CardProps {
   index: number;
   shloka: Shloka;
   groupId: GroupId;
+  canEdit: boolean;
+  onDelete: () => void;
   onChange: (s: Shloka) => void;
 }
 
-function GroupShlokaCard({ index, shloka, groupId, onChange }: CardProps) {
+function GroupShlokaCard({ index, shloka, groupId, canEdit, onDelete, onChange }: CardProps) {
   const [open, setOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -382,6 +402,9 @@ function GroupShlokaCard({ index, shloka, groupId, onChange }: CardProps) {
         <button className="chip" onClick={() => setOpen((o) => !o)}>
           {open ? 'Hide notes' : `Notes${notes.length ? ` · ${notes.length}` : ''}`}
         </button>
+        {canEdit && (
+          <button className="chip" onClick={onDelete}>Remove</button>
+        )}
       </div>
 
       {open && (

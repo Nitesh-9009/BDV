@@ -24,6 +24,7 @@ export default function StudentGroups() {
   // New-group form (admin only).
   const [name, setName] = useState('');
   const [pass, setPass] = useState('');
+  const [leaderPass, setLeaderPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -34,14 +35,16 @@ export default function StudentGroups() {
   async function handleCreate() {
     setMsg('');
     if (!name.trim()) { setMsg('Enter a group name.'); return; }
-    if (!pass.trim()) { setMsg('Enter a passcode for this group.'); return; }
+    if (!pass.trim()) { setMsg('Enter the member passcode.'); return; }
+    if (!leaderPass.trim()) { setMsg('Enter the leader passcode.'); return; }
+    if (pass.trim() === leaderPass.trim()) { setMsg('Member and leader passcodes must be different.'); return; }
     setBusy(true);
-    await createGroup(name, pass);
+    await createGroup(name, pass, leaderPass);
     setBusy(false);
     setGroups(getGroups());
-    setName(''); setPass('');
-    setMsg('Group created. Share the passcode with its members.');
-    setTimeout(() => setMsg(''), 3000);
+    setName(''); setPass(''); setLeaderPass('');
+    setMsg('Group created. Share each passcode with the right people.');
+    setTimeout(() => setMsg(''), 4000);
   }
 
   async function handleDelete(g: GroupMeta) {
@@ -74,11 +77,19 @@ export default function StudentGroups() {
             />
           </label>
           <label className="field">
-            <span>Join passcode</span>
+            <span>Member passcode</span>
             <input
               value={pass}
               onChange={(e) => { setPass(e.target.value); setMsg(''); }}
-              placeholder="e.g. morning-2026"
+              placeholder="read & comment — e.g. morning-2026"
+            />
+          </label>
+          <label className="field">
+            <span>Leader passcode</span>
+            <input
+              value={leaderPass}
+              onChange={(e) => { setLeaderPass(e.target.value); setMsg(''); }}
+              placeholder="add & remove verses — e.g. morning-leader-2026"
             />
           </label>
           {msg && <p className="hint" style={{ marginTop: '0.3em' }}>{msg}</p>}

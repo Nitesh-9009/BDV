@@ -17,14 +17,18 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Group registry. Clients read it at login to match a passcode to a group,
-    // and admins create/delete group definitions here.
+    // and admins create/delete group definitions here. Each group carries a
+    // member passcode hash and (optionally) a leader passcode hash.
     match /appGroups/{groupId} {
       allow read: if true;
       allow create, update: if request.resource.data.id is string
         && request.resource.data.name is string
         && request.resource.data.name.size() < 200
         && request.resource.data.passcodeHash is string
-        && request.resource.data.passcodeHash.size() < 200;
+        && request.resource.data.passcodeHash.size() < 200
+        && (!('leaderHash' in request.resource.data)
+            || (request.resource.data.leaderHash is string
+                && request.resource.data.leaderHash.size() < 200));
       allow delete: if true;
     }
 

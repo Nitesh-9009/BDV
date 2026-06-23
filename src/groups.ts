@@ -5,7 +5,8 @@ export interface GroupMeta {
   name: string;
   emoji: string;
   color: string;
-  passcodeHash: string; // SHA-256 hex of the join passcode
+  passcodeHash: string; // SHA-256 hex of the member (read + comment) passcode
+  leaderHash?: string;  // SHA-256 hex of the leader (add + remove verses) passcode
   createdAt: number;
 }
 
@@ -21,11 +22,11 @@ const PALETTE: { emoji: string; color: string }[] = [
 
 // Built-in groups that ship with the app. Their passcode hashes are compiled
 // in, so they work on every device without any Firestore round-trip.
-//   Shloka group -> passcode: shloka-2026
-//   Arjuna group -> passcode: arjuna-2026
+//   Shloka group -> member: shloka-2026  · leader: shloka-leader-2026
+//   Arjuna group -> member: arjuna-2026  · leader: arjuna-leader-2026
 const DEFAULT_GROUPS: GroupMeta[] = [
-  { id: 'shloka', name: 'Shloka group', emoji: '📿', color: 'var(--teal)',  passcodeHash: '00fbf4fc88eb62a3af1404dae7e3bc49e6a8b244b43e5285dc50dfb72287a048', createdAt: 0 },
-  { id: 'arjuna', name: 'Arjuna group', emoji: '🏹', color: 'var(--lilac)', passcodeHash: '901b5561aa56c635f26f2df74157cd92e63458b51e8904cad10caa1b401275ad', createdAt: 0 },
+  { id: 'shloka', name: 'Shloka group', emoji: '📿', color: 'var(--teal)',  passcodeHash: '00fbf4fc88eb62a3af1404dae7e3bc49e6a8b244b43e5285dc50dfb72287a048', leaderHash: 'b0d34c865d43baf4e7d2e4fa9d55f9e5b707ef92d1c3990ef0413265f0688e1d', createdAt: 0 },
+  { id: 'arjuna', name: 'Arjuna group', emoji: '🏹', color: 'var(--lilac)', passcodeHash: '901b5561aa56c635f26f2df74157cd92e63458b51e8904cad10caa1b401275ad', leaderHash: '569c69e0f766e917ca6628d1e4342c95cc864ab10dc91a01b55359a9a72c3033', createdAt: 0 },
 ];
 
 const GROUPS_KEY = 'shloka-app:groupsMeta:v1';
@@ -71,13 +72,14 @@ async function sha256Hex(s: string): Promise<string> {
     .join('');
 }
 
-/** Admin action: create a new group from a name + join passcode. */
-export async function createGroup(name: string, passcode: string): Promise<GroupMeta> {
+/** Admin action: create a new group with a member passcode + leader passcode. */
+export async function createGroup(name: string, memberPasscode: string, leaderPasscode: string): Promise<GroupMeta> {
   const id = `${slug(name)}-${Math.random().toString(36).slice(2, 6)}`;
-  const passcodeHash = await sha256Hex(passcode.trim());
+  const passcodeHash = await sha256Hex(memberPasscode.trim());
+  const leaderHash = await sha256Hex(leaderPasscode.trim());
   const pick = PALETTE[getGroups().length % PALETTE.length];
   const meta: GroupMeta = {
-    id, name: name.trim(), emoji: pick.emoji, color: pick.color, passcodeHash, createdAt: Date.now(),
+    id, name: name.trim(), emoji: pick.emoji, color: pick.color, passcodeHash, leaderHash, createdAt: Date.now(),
   };
   saveGroupsCache([...loadGroupsCache(), meta]);
   const fb = await getFirebase();
@@ -120,16 +122,27 @@ export function subscribeGroups(cb: (groups: GroupMeta[]) => void): () => void {
 }
 
 /**
- * Find which group a passcode unlocks. Checks built-in groups first, then
- * refreshes the admin-created groups from Firestore so newly made groups work
- * straight away on every device. Returns the matching group or null.
+ * Match a passcode against every group. A passcode can unlock a group either as
+ * a normal member (read + comment) or as a leader (add + remove verses). Checks
+ * built-in groups first, then refreshes admin-created groups from Firestore so
+ * newly made groups work straight away on every device.
  */
-export async function findGroupByPasscode(passcode: string): Promise<GroupMeta | null> {
+export interface PasscodeMatch { group: GroupMeta; asLeader: boolean; }
+
+function matchPasscode(hash: string): PasscodeMatch | null {
+  for (const g of getGroups()) {
+    if (g.leaderHash && g.leaderHash === hash) return { group: g, asLeader: true };
+    if (g.passcodeHash === hash) return { group: g, asLeader: false };
+  }
+  return null;
+}
+
+export async function findGroupByPasscode(passcode: string): Promise<PasscodeMatch | null> {
   const hash = await sha256Hex(passcode.trim());
-  const direct = getGroups().find((g) => g.passcodeHash === hash);
+  const direct = matchPasscode(hash);
   if (direct) return direct;
   await refreshGroups();
-  return getGroups().find((g) => g.passcodeHash === hash) ?? null;
+  return matchPasscode(hash);
 }
 
 // ---------- Per-device access / membership ----------

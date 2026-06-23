@@ -4,12 +4,12 @@ import {
   findGroupByPasscode, getGroups, refreshGroups
 } from './groups';
 
-export type Role = 'member' | 'admin';
+export type Role = 'member' | 'leader' | 'admin';
 
 export interface Session {
   name: string;
   role: Role;
-  /** Groups this device may open. Members have one; admins see all groups. */
+  /** Groups this device may open. Members/leaders have one; admins see all. */
   groups: GroupId[];
 }
 
@@ -59,9 +59,22 @@ export function canAccessGroup(groupId: GroupId): boolean {
 }
 
 /**
+ * True if this device may add/remove verses in the group. Admins can edit any
+ * group; leaders can edit their own group; normal members cannot (they can only
+ * read and comment).
+ */
+export function canEditGroup(groupId: GroupId): boolean {
+  const s = getSession();
+  if (!s) return false;
+  if (s.role === 'admin') return true;
+  if (s.role === 'leader') return s.groups.includes(groupId);
+  return false;
+}
+
+/**
  * Verify the access code and establish a session. Admin codes unlock everything
- * and the ability to create groups; any other code is matched against the group
- * passcodes (built-in + admin-created).
+ * and the ability to create groups; a group's leader code grants edit rights to
+ * that group; any other code joins the group as a read + comment member.
  */
 export async function login(name: string, passcode: string): Promise<Session | null> {
   const code = passcode.trim();
@@ -73,15 +86,21 @@ export async function login(name: string, passcode: string): Promise<Session | n
     await refreshGroups();
     session = { name: name.trim(), role: 'admin', groups: getGroups().map((g) => g.id) };
   } else {
-    const group = await findGroupByPasscode(code);
-    if (group) session = { name: name.trim(), role: 'member', groups: [group.id] };
+    const match = await findGroupByPasscode(code);
+    if (match) {
+      session = {
+        name: name.trim(),
+        role: match.asLeader ? 'leader' : 'member',
+        groups: [match.group.id],
+      };
+    }
   }
   if (!session) return null;
 
   localStorage.setItem(AUTH_KEY, JSON.stringify(session));
   if (name.trim()) setNickname(name.trim());
   grantGroupAccess(session.groups);
-  if (session.role === 'member') setMyGroup(session.groups[0]);
+  if (session.role !== 'admin') setMyGroup(session.groups[0]);
 
   return session;
 }
