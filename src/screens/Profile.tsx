@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useMemo } from 'react';
-import { dueCount, memorisedIds, todayKey } from '../srs';
+import { dueCount, idsInList, todayKey } from '../srs';
 import { useLiveCards } from '../useCards';
 import { getAllShlokas } from '../data';
 import { getGroup, getNickname } from '../groups';
@@ -33,9 +33,9 @@ export default function Profile() {
   const cards = useLiveCards();
   const allIds = useMemo(() => getAllShlokas().map((s) => s.id), []);
   const due = dueCount(cards, allIds);
-  const memCount = memorisedIds(cards).length;
   const streak = computeStreak(cards);
-  const totalLearning = Object.keys(cards).length;
+  const learnCount = idsInList(cards, 'learn').length;
+  const reviseCount = idsInList(cards, 'revise').length;
 
   const session = getSession();
   const isAdmin = session?.role === 'admin';
@@ -64,12 +64,12 @@ export default function Profile() {
           <div className="stat-label">Day streak</div>
         </div>
         <div className="stat-card">
-          <div className="stat-num">{memCount}</div>
-          <div className="stat-label">Memorised</div>
+          <div className="stat-num">{learnCount}</div>
+          <div className="stat-label">To learn</div>
         </div>
         <div className="stat-card">
-          <div className="stat-num">{totalLearning}</div>
-          <div className="stat-label">Learning</div>
+          <div className="stat-num">{reviseCount}</div>
+          <div className="stat-label">To revise</div>
         </div>
       </div>
 
@@ -92,11 +92,19 @@ export default function Profile() {
           </div>
           <ChevronRight size={18} />
         </Link>
-        <Link to="/memorised" className="settings-row">
+        <Link to="/learn" className="settings-row">
           <div className="sr-ico alt"><HeartLine size={20} /></div>
           <div className="sr-text">
-            <div className="sr-title">Memorised collection</div>
-            <div className="sr-sub">{memCount} verse{memCount === 1 ? '' : 's'} you know by heart</div>
+            <div className="sr-title">To learn</div>
+            <div className="sr-sub">{learnCount} verse{learnCount === 1 ? '' : 's'} in this list</div>
+          </div>
+          <ChevronRight size={18} />
+        </Link>
+        <Link to="/revise" className="settings-row">
+          <div className="sr-ico alt"><HeartLine size={20} /></div>
+          <div className="sr-text">
+            <div className="sr-title">To revise</div>
+            <div className="sr-sub">{reviseCount} verse{reviseCount === 1 ? '' : 's'} in this list</div>
           </div>
           <ChevronRight size={18} />
         </Link>
@@ -138,12 +146,12 @@ export default function Profile() {
           <div className="ach-name">Steady flame</div>
           <div className="ach-sub">7 day streak</div>
         </div>
-        <div className={'achievement' + (memCount >= 5 ? '' : ' locked')}>
+        <div className={'achievement' + (reviseCount >= 5 ? '' : ' locked')}>
           <span className="ach-emoji">📿</span>
           <div className="ach-name">5 verses</div>
-          <div className="ach-sub">Memorised</div>
+          <div className="ach-sub">In revision</div>
         </div>
-        <div className={'achievement' + (memCount >= 10 ? '' : ' locked')}>
+        <div className={'achievement' + (reviseCount >= 10 ? '' : ' locked')}>
           <span className="ach-emoji">🪷</span>
           <div className="ach-name">Lotus mind</div>
           <div className="ach-sub">10 verses</div>
@@ -153,7 +161,7 @@ export default function Profile() {
           <div className="ach-name">Devoted</div>
           <div className="ach-sub">30 days</div>
         </div>
-        <div className={'achievement' + (memCount >= 25 ? '' : ' locked')}>
+        <div className={'achievement' + (reviseCount >= 25 ? '' : ' locked')}>
           <span className="ach-emoji">👑</span>
           <div className="ach-name">Sage</div>
           <div className="ach-sub">25 verses</div>

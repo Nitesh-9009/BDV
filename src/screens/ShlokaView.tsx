@@ -1,31 +1,24 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { getShloka } from '../data';
 import { useState } from 'react';
 import AudioPlayer from '../components/AudioPlayer';
 import { formatTranslitFourLines } from '../format';
-import { loadCards, newCard, progressFor, saveCards } from '../srs';
+import { PRACTICE_DAYS, listOf, progressFor, removeCard, setList } from '../srs';
+import { useCards } from '../useCards';
 
 export default function ShlokaView() {
   const { shlokaId = '' } = useParams();
   const sh = getShloka(shlokaId);
-  const nav = useNavigate();
+  const { cards, commit } = useCards();
   const [showTrans, setShowTrans] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
 
   if (!sh) return <p className="screen">Not found.</p>;
 
-  const cards = loadCards();
   const card = cards[sh.id];
+  const list = listOf(card);
   const progress = progressFor(card);
   const translit4 = formatTranslitFourLines(sh.transliteration);
-
-  function startRevision() {
-    if (!sh) return;
-    const cs = loadCards();
-    if (!cs[sh.id]) cs[sh.id] = newCard(sh.id);
-    saveCards(cs);
-    nav(`/memorise/${sh.id}`);
-  }
 
   return (
     <div className="screen">
@@ -83,15 +76,38 @@ export default function ShlokaView() {
 
       {card && (
         <p className="hint" style={{ textAlign: 'center', marginTop: '0.6em' }}>
-          {card.memorised
-            ? '✓ Memorised'
-            : `Memorisation: ${Math.round(progress * 3)}/3 days`}
+          {list === 'learn' ? 'In To learn' : 'In To revise'} · {Math.round(progress * PRACTICE_DAYS)}/{PRACTICE_DAYS} days practised
         </p>
       )}
 
-      <button className="primary-btn" onClick={startRevision}>
-        {card ? 'Practice this shloka →' : 'Add to revision →'}
-      </button>
+      <div className="list-actions" style={{ marginTop: '1em' }}>
+        {!list && (
+          <button className="mini-btn primary" onClick={() => commit(setList(cards, sh.id, 'learn'))}>
+            Add to To learn
+          </button>
+        )}
+        {list === 'learn' && (
+          <button className="mini-btn primary" onClick={() => commit(setList(cards, sh.id, 'revise'))}>
+            Move to To revise →
+          </button>
+        )}
+        {list === 'revise' && (
+          <button className="mini-btn" onClick={() => commit(setList(cards, sh.id, 'learn'))}>
+            Move to To learn
+          </button>
+        )}
+        {card && (
+          <button className="mini-btn danger" onClick={() => commit(removeCard(cards, sh.id))}>
+            Remove
+          </button>
+        )}
+      </div>
+
+      {card && (
+        <Link to={`/memorise/${sh.id}`} className="primary-btn" style={{ marginTop: '1em' }}>
+          Practice this shloka →
+        </Link>
+      )}
     </div>
   );
 }

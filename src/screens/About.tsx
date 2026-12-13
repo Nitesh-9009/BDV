@@ -5,12 +5,13 @@ export default function About() {
     <div className="screen">
       <h1 className="screen-title">More</h1>
 
-      <div className="section-eyebrow">How memorisation works</div>
+      <div className="section-eyebrow">How practice works</div>
       <p>
-        Each verse is "learned" once you've reviewed it with grade
-        <em> Good </em>or<em> Easy </em>on <strong>3 different days</strong>.
-        It then moves to the <em>Memorised</em> list and stops appearing in
-        daily revision.
+        There are two lists: <em>To learn</em> and <em>To revise</em>. Add any
+        verse to <em>To learn</em> from its page. When you know it, tap
+        <em> Move to To revise</em>. A verse counts as practised after a
+        <em> Good </em>or<em> Easy </em>grade on <strong>3 different days</strong>.
+        You can remove a verse from either list at any time.
       </p>
 
       <div className="section-eyebrow">Audio recitation</div>

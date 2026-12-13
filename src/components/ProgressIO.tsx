@@ -40,7 +40,7 @@ export default function ProgressIO() {
           ...c,
           id: k,
           successDays: Array.isArray(c.successDays) ? c.successDays : [],
-          memorised: c.memorised === true,
+          list: c.list === 'learn' ? 'learn' : 'revise',
         };
       }
       if (Object.keys(clean).length === 0) {

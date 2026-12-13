@@ -12,7 +12,7 @@ const STEPS = [
     art: '🪔',
     title: 'Learn a verse a day',
     accent: 'a verse a day',
-    desc: 'Bite-sized practice. Smart 3-day repetition moves verses into your memorised collection effortlessly.'
+    desc: 'Add verses to To learn, then move them to To revise when you know them.'
   },
   {
     art: '✨',

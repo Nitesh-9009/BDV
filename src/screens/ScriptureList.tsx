@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { getScripture, getShlokasByScripture } from '../data';
-import { useLiveCards } from '../useCards';
+import { useCards } from '../useCards';
 import { useMemo } from 'react';
+import { listOf, removeCard, setList } from '../srs';
 import { BookIcon, BookLine, LotusIcon, QuillIcon, PlusIcon } from '../icons';
 
 const THEME: Record<string, { bg: string; ink: string; Icon: any }> = {
@@ -15,7 +16,7 @@ export default function ScriptureList() {
   const { scriptureId = '' } = useParams();
   const scripture = getScripture(scriptureId);
   const shlokas = useMemo(() => getShlokasByScripture(scriptureId), [scriptureId]);
-  const cards = useLiveCards();
+  const { cards, commit } = useCards();
 
   if (!scripture) return <p className="screen">Not found.</p>;
   const t = THEME[scriptureId];
@@ -40,25 +41,42 @@ export default function ScriptureList() {
       ) : (
         <ul className="shloka-list">
           {shlokas.map((sh) => {
-            const card = cards[sh.id];
-            const memo = card?.memorised;
-            const learning = card && !memo;
-            const days = card ? Math.min(card.successDays.length, 3) : 0;
+            const list = listOf(cards[sh.id]);
             return (
               <li key={sh.id}>
-                <Link to={`/v/${sh.id}`} className="shloka-row">
-                  <span className="ref">
-                    {sh.ref}
-                    {sh.title && <span className="row-tag">{sh.title}</span>}
-                  </span>
-                  <span className="preview">{(sh.transliteration || sh.sanskrit || '').split('\n')[0]}</span>
-                  {learning && (
-                    <span className="row-progress" title={`${days}/3 days`}>
-                      <span style={{ width: `${(days / 3) * 100}%` }} />
+                <div className="shloka-row static">
+                  <Link to={`/v/${sh.id}`} className="row-main">
+                    <span className="ref">
+                      {sh.ref}
+                      {sh.title && <span className="row-tag">{sh.title}</span>}
                     </span>
+                    <span className="preview">{(sh.transliteration || sh.sanskrit || '').split('\n')[0]}</span>
+                  </Link>
+                  {list === 'learn' && <span className="badge learn">To learn</span>}
+                  {list === 'revise' && <span className="badge revise">To revise</span>}
+                </div>
+                <div className="list-actions">
+                  {!list && (
+                    <button className="mini-btn primary" onClick={() => commit(setList(cards, sh.id, 'learn'))}>
+                      Add to To learn
+                    </button>
                   )}
-                  {memo && <span className="badge memo">✓</span>}
-                </Link>
+                  {list === 'learn' && (
+                    <button className="mini-btn primary" onClick={() => commit(setList(cards, sh.id, 'revise'))}>
+                      Move to To revise →
+                    </button>
+                  )}
+                  {list === 'revise' && (
+                    <button className="mini-btn" onClick={() => commit(setList(cards, sh.id, 'learn'))}>
+                      Move to To learn
+                    </button>
+                  )}
+                  {list && (
+                    <button className="mini-btn danger" onClick={() => commit(removeCard(cards, sh.id))}>
+                      Remove
+                    </button>
+                  )}
+                </div>
               </li>
             );
           })}

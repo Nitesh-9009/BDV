@@ -1,6 +1,9 @@
 export type ScriptureId = 'bg' | 'sb' | 'cc' | 'others';
 export type GroupId = string;
 
+/** The two practice lists a verse can live in. */
+export type ShlokaList = 'learn' | 'revise';
+
 export interface Scripture {
   id: ScriptureId;
   name: string;
@@ -47,8 +50,8 @@ export interface CardState {
   lapses: number;
   /** Distinct calendar days (yyyy-mm-dd) on which this card got a Good/Easy review. */
   successDays: string[];
-  /** Becomes true once successDays.length >= 3. */
-  memorised: boolean;
+  /** Which practice list the verse is in: to learn, or to revise. */
+  list: ShlokaList;
 }
 
 export type Grade = 0 | 1 | 2 | 3;

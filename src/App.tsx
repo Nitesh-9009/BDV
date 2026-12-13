@@ -8,7 +8,7 @@ import Revise from './screens/Revise';
 import AddShloka from './screens/AddShloka';
 import About from './screens/About';
 import Search from './screens/Search';
-import Memorised from './screens/Memorised';
+import ToLearn from './screens/ToLearn';
 import GroupView from './screens/GroupView';
 import StudentGroups from './screens/StudentGroups';
 import Onboarding from './screens/Onboarding';
@@ -18,7 +18,7 @@ import Settings from './screens/Settings';
 import Streak from './screens/Streak';
 import Splash from './components/Splash';
 import { useAndroidBack } from './useAndroidBack';
-import { HomeLine, LotusLine, SearchLine, UserLine, FlameLine } from './icons';
+import { BookLine, HomeLine, LotusLine, UserLine, FlameLine } from './icons';
 import { maybeNotifyDue } from './notify';
 import { isLoggedIn } from './auth';
 
@@ -73,7 +73,8 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Home />} />
           <Route path="/search" element={<Search />} />
-          <Route path="/memorised" element={<Memorised />} />
+          <Route path="/learn" element={<ToLearn />} />
+          <Route path="/memorised" element={<Navigate to="/revise" replace />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/streak" element={<Streak />} />
@@ -95,14 +96,11 @@ export default function App() {
           <NavLink to="/" end>
             <span className="tab-ico"><HomeLine size={22} /></span><span>Home</span>
           </NavLink>
-          <NavLink to="/search">
-            <span className="tab-ico"><SearchLine size={22} /></span><span>Search</span>
+          <NavLink to="/learn">
+            <span className="tab-ico"><BookLine size={22} /></span><span>To learn</span>
           </NavLink>
           <NavLink to="/revise">
-            <span className="tab-ico"><LotusLine size={22} /></span><span>Revise</span>
-          </NavLink>
-          <NavLink to="/streak">
-            <span className="tab-ico"><FlameLine size={22} /></span><span>Streak</span>
+            <span className="tab-ico"><LotusLine size={22} /></span><span>To revise</span>
           </NavLink>
           <NavLink to="/profile">
             <span className="tab-ico"><UserLine size={22} /></span><span>Profile</span>
