@@ -23,10 +23,10 @@ const PALETTE: { emoji: string; color: string }[] = [
 // Built-in groups that ship with the app. Their passcode hashes are compiled
 // in, so they work on every device without any Firestore round-trip.
 //   Shloka group -> member: shloka-2026  · leader: shloka-leader-2026
-//   Arjuna group -> member: arjuna-verse-2027  · leader: arjuna-verse-leader-2027
+//   Arjuna group -> member: arj-108  · leader: arj-108-leader
 const DEFAULT_GROUPS: GroupMeta[] = [
   { id: 'shloka', name: 'Shloka group', emoji: '📿', color: 'var(--teal)',  passcodeHash: '00fbf4fc88eb62a3af1404dae7e3bc49e6a8b244b43e5285dc50dfb72287a048', leaderHash: 'b0d34c865d43baf4e7d2e4fa9d55f9e5b707ef92d1c3990ef0413265f0688e1d', createdAt: 0 },
-  { id: 'arjuna', name: 'Arjuna group', emoji: '🏹', color: 'var(--lilac)', passcodeHash: '9932dae1e8b4e2721bdd7df481b78466e6be081b105347c24191ddea90b47cd3', leaderHash: '27aab9c71149f6debd8ed830dee183c5e0a055ab9745848802255a56352309c0', createdAt: 0 },
+  { id: 'arjuna', name: 'Arjuna group', emoji: '🏹', color: 'var(--lilac)', passcodeHash: '7cc77eb6abe916af8069cdc35bae17597a76746d94503047599d82eab541e2bb', leaderHash: '5843a03b32d9810507860e3efb21f853fe53750951dc479eaa83928359db19ba', createdAt: 0 },
 ];
 
 const GROUPS_KEY = 'shloka-app:groupsMeta:v1';
